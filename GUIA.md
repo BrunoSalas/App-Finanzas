@@ -11,15 +11,16 @@ Todo es gratis. No te van a pedir tarjeta.
 
 1. Crea una cuenta gratis en **github.com**, si no tienes. Anota tu nombre de usuario (por ejemplo `bruno123`).
 2. Arriba a la derecha, toca **+** → **New repository**.
-   - Repository name: `mis-finanzas`
+   - Repository name: **`TU-USUARIO.github.io`** (exactamente tu usuario + `.github.io`; por ejemplo `bruno123.github.io`). Con ese nombre la app queda en la raíz de tu dirección, y eso hace falta para el APK de la Parte 5.
    - Elige **Public**.
    - Toca **Create repository**.
 3. En la página del repositorio, toca **uploading an existing file**. Arrastra **todos** los archivos de esta carpeta:
-   `index.html`, `config.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png`.
+   `index.html`, `privacidad.html`, `config.js`, `manifest.webmanifest`, `sw.js`, `icon-192.png`, `icon-512.png` y `.nojekyll`.
+   (`.nojekyll` es un archivo vacío y oculto. En Windows, si no lo ves, activa "Elementos ocultos" en el menú Vista del Explorador.)
    Toca **Commit changes**.
 4. Ve a **Settings** → **Pages**. En "Branch", elige `main` y la carpeta `/ (root)`. Toca **Save**.
 5. Espera 1 o 2 minutos. Tu app queda en:
-   **`https://TU-USUARIO.github.io/mis-finanzas/`**
+   **`https://TU-USUARIO.github.io/`**
 
 Si abres esa dirección ahora, vas a ver el aviso "falta configurar config.js". Es normal: eso se arregla en la Parte 2.
 
@@ -40,14 +41,21 @@ Si abres esa dirección ahora, vas a ver el aviso "falta configurar config.js". 
 5. En **Acceso a los datos** (o "Permisos"), toca **Agregar o quitar permisos** y marca solo
    `.../auth/drive.file`
    Google lo marca como **no sensible**. Guarda.
-6. En **Público** (Audience), toca **Publicar app** → confirmar.
+6. Antes de publicar, ve a **Información de la marca** (Desarrollo de la marca) y llena:
+   - **Página principal de la aplicación:** `https://TU-USUARIO.github.io/`
+   - **Vínculo a la política de privacidad:** `https://TU-USUARIO.github.io/privacidad.html` (el archivo `privacidad.html` ya viene en esta carpeta; súbelo a GitHub con los demás).
+   - **Dominios autorizados:** `TU-USUARIO.github.io`
+   - **No subas logo.** Si pones logo, Google pide verificar la marca y tarda días.
+   - Toca **Guardar**.
+
+   Después, en **Público** (Audience), toca **Publicar app** → confirmar.
    Si la dejas en "Prueba", solo pueden entrar las personas que agregues a mano como usuarios de prueba.
    Como solo usa el permiso `drive.file`, Google no exige verificar la app.
 7. **Crea el Client ID.** Ve a **Clientes** (o Credenciales) → **Crear cliente**:
    - Tipo: **Aplicación web**.
    - Nombre: `Mis finanzas web`.
    - **Orígenes autorizados de JavaScript** → Agregar URI: `https://TU-USUARIO.github.io`
-     (sin `/mis-finanzas` y sin `/` al final).
+     (sin `/` al final).
    - Crear. Copia el **ID de cliente**: termina en `.apps.googleusercontent.com`.
 8. (Opcional, solo para el botón de traer archivos de Drive)
    - En **Credenciales** → **Crear credenciales** → **Clave de API**. Cópiala.
@@ -78,6 +86,32 @@ Estos datos **no son contraseñas**. Son públicos y solo funcionan desde tu dir
 - **iPhone (Safari):** botón **Compartir** → **Agregar a inicio**.
 
 Para pasársela a alguien, mándale la dirección. Entra con **su** cuenta de Google y sus datos quedan en **su** Drive.
+
+---
+
+## Parte 5 (opcional). Hacer un APK para Android
+
+Instalar desde Chrome (Parte 4) ya te da una app de verdad en Android: Chrome la empaqueta como app, sale en el cajón de aplicaciones y abre sin la barra del navegador. Haz un APK solo si quieres **mandar un archivo** por WhatsApp o subirla a Play Store.
+
+**No uses "convertidores de web a APK"** (WebIntoApp, AppsGeyser, etc.). Esos meten la página en un navegador interno, y **Google bloquea el inicio de sesión** dentro de ese tipo de navegador: la app abriría, pero nadie podría entrar con Google.
+
+Usa **PWABuilder**, que crea una app de tipo *Trusted Web Activity*: una app de Android que abre tu página con Chrome, así que el inicio de sesión con Google funciona.
+
+1. Con la app ya en internet (Partes 1 a 3), entra a **pwabuilder.com**, pega `https://TU-USUARIO.github.io/` y toca **Start**.
+2. Toca **Package for stores** → **Android** → **Generate Package**.
+   - Package ID: algo como `io.github.tuusuario.finanzas`.
+   - Signing key: **Create new**. Llena tu nombre y ciudad.
+3. Descarga el ZIP. Adentro vienen:
+   - el **.apk**, para instalar directo en el celular o pasarlo por WhatsApp;
+   - el **.aab**, solo si algún día la subes a Play Store;
+   - `assetlinks.json`;
+   - el archivo `signing.keystore` y sus contraseñas. **Guárdalos en un lugar seguro.** Sin ellos no puedes sacar versiones nuevas del mismo APK.
+4. **Para que abra a pantalla completa:** en tu repositorio de GitHub, toca **Add file → Create new file**, escribe como nombre `.well-known/assetlinks.json`, pega el contenido del `assetlinks.json` del ZIP y haz **Commit**. Si te saltas este paso, la app funciona igual, pero arriba muestra una barra con la dirección web.
+5. **Instalar el APK:** pásalo al celular y ábrelo. Android pide permitir "instalar apps de fuentes desconocidas" para la app desde la que lo abres (WhatsApp, Archivos o Chrome). Puede salir un aviso de Play Protect porque la app no viene de la tienda: toca **Instalar de todos modos**.
+
+Cuando cambies la app (subes un `index.html` nuevo a GitHub), **el APK se actualiza solo**, porque abre tu página. Solo tienes que hacer un APK nuevo si cambias el nombre, el ícono o la dirección.
+
+**iPhone:** no usa APK. En el iPhone se instala desde Safari con **Compartir → Agregar a inicio** (Parte 4).
 
 ---
 
