@@ -44,12 +44,29 @@ body.soles .solo-usd{display:none!important}
 .mes{display:flex;align-items:center;gap:6px}
 .mes b{min-width:150px;text-align:center;font-weight:600;text-transform:capitalize}
 .mes button{width:44px;padding:0;font-size:20px}
+.mesw{position:relative;display:inline-flex}
+.mes #mesLbl{width:auto;min-width:160px;padding:0 12px;font-size:16px;font-weight:600;text-transform:capitalize;background:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.mes #mesLbl::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-3px);opacity:.7}
+.mes #mesLbl[aria-expanded=true]::after{transform:rotate(-135deg) translate(-2px,-1px)}
+#mesPop{position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);z-index:15;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;width:min(290px,calc(100vw - 24px));box-shadow:0 12px 40px #000a}
+#mesPop .py{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#mesPop .py b{min-width:0;font-size:18px}
+#mesPop .py button{width:44px;padding:0;font-size:20px}
+#mesPop .mg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#mesPop .mg button{width:auto;position:relative;text-transform:capitalize;background:var(--bg);font-size:15px;padding:0 6px}
+#mesPop .mg button.sel{background:var(--rose);color:#1a0f1f;font-weight:600}
+#mesPop .mg button.hoy:not(.sel){box-shadow:inset 0 0 0 1px var(--dusk)}
+#mesPop .mg i{position:absolute;bottom:5px;left:50%;width:5px;height:5px;border-radius:50%;background:var(--ok);transform:translateX(-50%)}
+#mesPop .mg button.sel i{background:#1a0f1f}
+#mesPop .ir{width:100%;margin-top:8px;font-size:15px}
+#mesPop .nota{font-size:12px;color:var(--mute);margin:8px 0 0;display:flex;align-items:center;gap:6px}
+#mesPop .nota i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok)}
 #estado{font-size:13px;color:var(--mute);width:100%}
 </style>
 <header class="top">
   <h1>Mis finanzas</h1>
   <div class="seg" role="group" aria-label="Ver montos en" style="margin:0"><button type="button" id="vUSD" aria-pressed="true">Ver en dólares</button><button type="button" id="vPEN" aria-pressed="false">Ver en soles</button></div>
-  <div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><b id="mesLbl"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+  <div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><span class="mesw"><button id="mesLbl" aria-haspopup="true" aria-expanded="false" aria-controls="mesPop" title="Elegir mes"></button><div id="mesPop" hidden></div></span><button id="next" aria-label="Mes siguiente">›</button></div>
   <button id="sync" hidden>Conectar Drive</button>
   <div id="estado">Cargando tus datos…</div>
 </header>
@@ -385,13 +402,17 @@ function aplicar(a){
 }
 
 /* ---------- Google Drive ---------- */
-let token=null,tokenExp=0,tokenClient=null,fileId=lsGet('fin-drive-file'),syncTimer=null,sincronizando=false,pendiente=false,ultimaSync=0,pidiendo=false,primera=true;
+let faltaPermiso=false,token=null,tokenExp=0,tokenClient=null,fileId=lsGet('fin-drive-file'),syncTimer=null,sincronizando=false,pendiente=false,ultimaSync=0,pidiendo=false,primera=true;
 const hayCuenta=()=>!!lsGet('fin-cuenta');
 async function api(url,opt={}){
   if(!token||Date.now()>tokenExp){token=null;estadoSync();throw new Error('sin-token')}
   const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
   if(r.status===401){token=null;estadoSync();throw new Error('sin-token')}
-  if(!r.ok){const e=new Error('Google Drive respondió '+r.status);e.status=r.status;throw e}
+  if(!r.ok){let det='';try{const j=await r.clone().json();det=j?.error?.errors?.[0]?.reason||j?.error?.status||'';det+=' '+(j?.error?.message||'')}catch{}
+    let msg='Google Drive respondió '+r.status;
+    if(/accessNotConfigured|SERVICE_DISABLED|has not been used|is disabled/i.test(det))msg='La API de Google Drive no está activada en tu proyecto de Google Cloud (búscala en Google Cloud y toca Habilitar)';
+    else if(r.status===403&&/insufficient|scope|PERMISSION/i.test(det))msg='Falta el permiso de Drive: toca "Conectar Drive" y marca la casilla de Google Drive';
+    const e=new Error(msg);e.status=r.status;throw e}
   return r;
 }
 async function buscarArchivos(){
@@ -440,14 +461,15 @@ function initGis(){
   if(!CFG.clientId||!self.google?.accounts?.oauth2)return false;
   tokenClient=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:'https://www.googleapis.com/auth/drive.file',
     callback:r=>{pidiendo=false;if(r.error){loginMsg('Google no dio permiso ('+r.error+'). Vuelve a intentarlo.');estadoSync();return}
-      token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('fin-cuenta','1');$('#login').hidden=true;alConectar()},
+      if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,'https://www.googleapis.com/auth/drive.file')){faltaPermiso=true;lsSet('fin-cuenta','1');$('#login').hidden=true;estadoSync('No marcaste el permiso de Google Drive. Toca "Conectar Drive" y marca la casilla de Drive; si no, tus datos se quedan solo en este dispositivo.');return}
+      faltaPermiso=false;token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('fin-cuenta','1');$('#login').hidden=true;alConectar()},
     error_callback:e=>{pidiendo=false;loginMsg(e?.type==='popup_closed'?'Cerraste la ventana de Google antes de terminar.':'No se pudo abrir la ventana de Google. Si el navegador bloquea ventanas emergentes, permítelas para esta página.');estadoSync()}});
   return true;
 }
 function conectar(silencioso){
   if(pidiendo)return;
   if(!initGis()){loginMsg(CFG.clientId?'Cargando Google… inténtalo en unos segundos.':'Falta configurar config.js (lee la guía).');return}
-  pidiendo=true;tokenClient.requestAccessToken({prompt:silencioso?'':'select_account'});
+  pidiendo=true;tokenClient.requestAccessToken({prompt:faltaPermiso?'consent':silencioso?'':'select_account'});
 }
 function loginMsg(t){$('#loginMsg').textContent=t}
 function estadoSync(t){
@@ -597,6 +619,19 @@ function toast(t,undo){
 
 /* ---------- eventos ---------- */
 $('#iFecha').value=hoy();$('#gFecha').value=hoy();$('#gTc').value=tcDef;
+let popAnio=0;
+function pintarMeses(){
+  const con=new Set(movs.map(m=>(m.fecha||'').slice(0,7))),hk=hoy().slice(0,7);
+  $('#mesPop').innerHTML=`<div class="py"><button type="button" data-py="-1" aria-label="Año anterior">‹</button><b>${popAnio}</b><button type="button" data-py="1" aria-label="Año siguiente">›</button></div><div class="mg">${MESC.map((n,i)=>{const k=popAnio+'-'+String(i+1).padStart(2,'0');return `<button type="button" data-pm="${k}" class="${k===mes?'sel':''}${k===hk?' hoy':''}" aria-label="${mesTxt(k)}${con.has(k)?', con movimientos':''}"${k===mes?' aria-current="true"':''}>${n}${con.has(k)?'<i></i>':''}</button>`}).join('')}</div>${mes!==hk?`<button type="button" class="ir" data-pm="${hk}">Ir a este mes</button>`:''}<p class="nota"><i></i>meses con movimientos</p>`;
+}
+function abrirMeses(){popAnio=+mes.slice(0,4);pintarMeses();$('#mesPop').hidden=false;$('#mesLbl').setAttribute('aria-expanded','true');($('#mesPop .sel')||$('#mesPop .mg button')).focus()}
+function cerrarMeses(foco){if($('#mesPop').hidden)return;$('#mesPop').hidden=true;$('#mesLbl').setAttribute('aria-expanded','false');if(foco)$('#mesLbl').focus()}
+$('#mesLbl').onclick=e=>{e.stopPropagation();$('#mesPop').hidden?abrirMeses():cerrarMeses()};
+$('#mesPop').addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.py){popAnio+=+b.dataset.py;pintarMeses();return}
+  if(b.dataset.pm){mes=b.dataset.pm;cerrarMeses(true);render()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.mesw'))cerrarMeses()});
+addEventListener('keydown',e=>{if(e.key==='Escape')cerrarMeses(true)});
 $('#prev').onclick=()=>moverMes(-1);$('#next').onclick=()=>moverMes(1);
 $('#mPEN').onclick=()=>setMoneda('PEN');$('#mUSD').onclick=()=>setMoneda('USD');
 const setPago=x=>{pago=x;$('#pEf').setAttribute('aria-pressed',x==='efectivo');$('#pTc').setAttribute('aria-pressed',x==='tarjeta')};
