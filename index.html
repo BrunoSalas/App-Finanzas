@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mis finanzas</title>
+<meta name="description" content="Tus ingresos y gastos en soles y dólares, guardados en tu Google Drive.">
+<meta name="theme-color" content="#1a0f1f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async></script>
+<script src="https://apis.google.com/js/api.js" async></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#251829;--line:#3a2a40;--ink:#fff;--mute:#bfb0c9;--rose:#ff8fa3;--dusk:#8f7aa8;--ok:#9ee6c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Inter Tight",Inter,sans-serif;line-height:1.05;margin:0}
+h2{font-size:22px;font-weight:600;margin-bottom:14px}
+main{max-width:1240px;margin:0 auto;padding:20px 16px 60px}
+button,input,select{font:inherit;font-size:16px;color:var(--ink)}
+input,select{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--rose);outline-offset:2px}
+button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px;background:var(--line)}
+.pri{background:var(--rose);color:#1a0f1f;font-weight:600}
+.mute{color:var(--mute);font-size:14px}
+[hidden]{display:none!important}
+body.soles .solo-usd{display:none!important}
+.panel{background:var(--panel);border-radius:16px;padding:20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:22px}
+.top h1{font-size:clamp(28px,5vw,40px);font-weight:500}
+.mes{display:flex;align-items:center;gap:6px}
+.mes b{min-width:150px;text-align:center;font-weight:600;text-transform:capitalize}
+.mes button{width:44px;padding:0;font-size:20px}
+#estado{font-size:13px;color:var(--mute);width:100%}
+</style>
+<header class="top">
+  <h1>Mis finanzas</h1>
+  <div class="seg" role="group" aria-label="Ver montos en" style="margin:0"><button type="button" id="vUSD" aria-pressed="true">Ver en dólares</button><button type="button" id="vPEN" aria-pressed="false">Ver en soles</button></div>
+  <div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><b id="mesLbl"></b><button id="next" aria-label="Mes siguiente">›</button></div>
+  <button id="sync" hidden>Conectar Drive</button>
+  <div id="estado">Cargando tus datos…</div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:28px;align-items:end;padding:28px 0 30px;border-bottom:1px solid var(--line)}
+.hero .big{font-size:clamp(52px,11vw,104px);font-weight:300;letter-spacing:-.02em}
+.hero .big.neg{color:var(--rose)}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.figs div span{display:block;font-family:"Inter Tight";font-size:clamp(20px,3vw,28px);font-weight:500}
+.bar{height:14px;background:var(--line);border-radius:7px;overflow:hidden;margin-top:18px}
+.pago{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.pago span{display:block;font-family:"Inter Tight";font-size:20px;font-weight:500}
+.pago .tc span{color:var(--rose)}
+.bar i{display:block;height:100%;background:var(--rose);border-radius:7px;transition:width .4s}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);gap:18px}}
+</style>
+<section class="hero" aria-live="polite">
+  <div>
+    <div class="mute" id="sobraLbl">Te sobra este mes</div>
+    <div class="big" id="sobra">$0.00</div>
+    <div class="bar"><i id="barra" style="width:0"></i></div>
+    <div class="mute" id="barraTxt" style="margin-top:6px"></div>
+  </div>
+  <div class="figs">
+    <div><div class="mute">Recibido</div><span id="fIng">$0.00</span></div>
+    <div><div class="mute">Gastado</div><span id="fGas">$0.00</span><div class="mute" id="fGasS"></div></div>
+    <div><div class="mute">Ahorro</div><span id="fPct">—</span></div>
+    <div class="pago" id="fPago"></div>
+    <div class="mute" id="vistaNota" style="grid-column:1/-1"></div>
+  </div>
+</section>
+
+<style>
+.forms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:26px 0}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
+label{display:block;font-size:14px;color:var(--mute)}
+label input,label select{margin-top:4px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:3px;margin-top:4px}
+.seg button{flex:1;min-height:36px;white-space:nowrap;padding:0 10px;background:none;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--dusk);color:#fff}
+.conv{font-family:"Inter Tight";font-size:20px;color:var(--rose);min-height:28px}
+.formfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+@media(max-width:760px){.forms{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="forms">
+  <form class="panel" id="fIngreso">
+    <h2>Ingreso</h2>
+    <div class="row">
+      <label><span id="iMLbl">Monto (USD)</span><input id="iMonto" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="0.00"></label>
+      <label>Fecha<input id="iFecha" type="date" required></label>
+    </div>
+    <div class="row">
+      <div class="solo-usd"><span style="font-size:14px;color:var(--mute)">Moneda</span><div class="seg" role="group" aria-label="Moneda del ingreso"><button type="button" id="iUSD" aria-pressed="true">Dólares</button><button type="button" id="iPEN" aria-pressed="false">Soles</button></div></div>
+      <label id="iTcWrap" class="solo-usd" hidden>Tipo de cambio<input id="iTc" type="number" inputmode="decimal" step="0.001" min="0.5"></label>
+    </div>
+    <label style="margin-bottom:12px">Descripción<input id="iDesc" type="text" maxlength="80" placeholder="Sueldo, pago de cliente…"></label>
+    <button class="pri" type="submit">Agregar ingreso</button>
+  </form>
+
+  <form class="panel" id="fGasto">
+    <div class="ghead"><h2>Gasto</h2><label class="scanbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Escanear boleta o factura<input id="scan" type="file" accept="image/*" capture="environment"></label></div>
+    <div class="row">
+      <label>Monto<input id="gMonto" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="0.00"></label>
+      <div class="solo-usd"><span style="font-size:14px;color:var(--mute)">Moneda</span><div class="seg" role="group" aria-label="Moneda del gasto"><button type="button" id="mPEN" aria-pressed="true">Soles</button><button type="button" id="mUSD" aria-pressed="false">Dólares</button></div></div>
+      <label id="tcWrap" class="solo-usd">Tipo de cambio<input id="gTc" type="number" inputmode="decimal" step="0.001" min="0.5" required></label>
+    </div>
+    <div class="row solo-usd" id="casaRow">
+      <label>Casa de cambio<select id="gCasa"></select></label>
+      <div class="mute" id="casaInfo" style="align-self:end;padding-bottom:4px"></div>
+    </div>
+    <div class="row">
+      <label>Categoría<select id="gCat"></select></label>
+      <label>Fecha<input id="gFecha" type="date" required></label>
+    </div>
+    <div style="margin-bottom:10px"><span style="font-size:14px;color:var(--mute)">¿Cómo pagaste?</span><div class="seg" role="group" aria-label="Método de pago"><button type="button" id="pEf" aria-pressed="true">Efectivo</button><button type="button" id="pTc" aria-pressed="false">Tarjeta de crédito</button></div></div>
+    <label style="margin-bottom:12px">Descripción<input id="gDesc" type="text" maxlength="80" placeholder="Mercado, taxi, Netflix…"></label>
+    <div class="formfoot">
+      <div class="conv" id="gConv"></div>
+      <button class="pri" type="submit">Agregar gasto</button>
+    </div>
+    <div class="mute solo-usd" style="margin-top:8px">Si cambias tus dólares a soles, usa el precio de <b>compra</b> de la casa. Mira los de hoy en <a href="https://cuantoestaeldolar.pe" target="_blank" rel="noopener" style="color:var(--rose)">cuantoestaeldolar.pe</a> y escríbelo en "Tipo de cambio": la app lo recuerda para esa casa.</div>
+  </form>
+</section>
+
+<style>
+.meses{display:flex;align-items:flex-end;gap:6px;height:230px;border-bottom:1px solid var(--line);padding-bottom:2px}
+.mcol{flex:1 0 40px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;background:none;padding:0;min-height:0;border-radius:6px}
+.mcol .v{font-size:12px;white-space:nowrap;min-height:20px;visibility:hidden}
+.mcol i{width:70%;max-width:46px;background:#5a4766;border-radius:4px 4px 0 0;min-height:2px;transition:height .4s}
+.mcol.max i{background:var(--rose)}.mcol.min i{background:var(--ok)}
+.mcol.max .v,.mcol.min .v,.mcol.sel .v,.mcol:hover .v,.mcol:focus-visible .v{visibility:visible}
+.mcol:hover i{filter:brightness(1.25)}
+.mlbl{display:flex;gap:6px}.mlbl span{flex:1 0 40px;text-align:center;font-size:12px;color:var(--mute);padding-top:6px;white-space:nowrap}
+.mlbl span.sel{color:var(--ink);font-weight:600}
+.clave{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;font-size:15px}
+.clave i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+</style>
+<section class="panel" style="margin-bottom:26px">
+  <h2>¿Qué mes gastaste más y cuál menos?</h2>
+  <div class="clave" id="clave"></div>
+  <div class="scroll" id="mesesWrap"><div class="meses" id="meses"></div><div class="mlbl" id="mlbl"></div></div>
+  <div class="mute" style="margin-top:8px">Toca una barra para ver ese mes.</div>
+</section>
+
+<style>
+.dona{position:relative;width:min(250px,100%);margin:4px auto 18px}
+.dona svg{display:block;width:100%;height:auto}
+.dona path{stroke:var(--panel);stroke-width:2;cursor:pointer;transition:opacity .2s}
+.dona.hov path:not(.on){opacity:.3}
+.centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none}
+.centro b{font-family:"Inter Tight";font-size:24px;font-weight:500}
+.centro span{font-size:13px;color:var(--mute);max-width:120px;line-height:1.3}
+.leyenda{list-style:none;padding:0;margin:0}
+.leyenda li{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:15px;cursor:default}
+.leyenda li.on{background:#2f1f35}
+.leyenda i{width:12px;height:12px;border-radius:3px}
+.leyenda .n{text-align:end;font-family:"Inter Tight";font-weight:500}
+.leyenda .n small{display:block;font:400 13px Inter;color:var(--mute)}
+.dos{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:26px}
+.cat{margin-bottom:14px}
+.cat .h{display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.cat .h b{font-weight:600}
+.cat .b{height:10px;background:var(--line);border-radius:5px;margin-top:5px;overflow:hidden}
+.cat .b i{display:block;height:100%;border-radius:5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 12px;font-size:14px}
+.chip i{width:10px;height:10px;border-radius:50%}
+.chip button{min-height:32px;width:32px;padding:0;border-radius:50%;background:none;color:var(--mute)}
+.add{display:flex;gap:8px}
+.add input{flex:1}
+@media(max-width:760px){.dos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="dos">
+  <div class="panel">
+    <h2>¿En qué se fue la plata?</h2>
+    <div id="porCat">
+      <div class="dona" id="donaBox"><svg viewBox="0 0 200 200" id="dona" role="img" aria-label="Gastos por categoría"></svg><div class="centro"><b id="cVal">$0.00</b><span id="cLbl">gastado</span></div></div>
+      <ul class="leyenda" id="leyenda"></ul>
+    </div>
+  </div>
+  <div class="panel">
+    <h2>Tus categorías</h2>
+    <div class="mute">Agrega las cosas en las que gastas cada mes.</div>
+    <div class="chips" id="chips"></div>
+    <form class="add" id="fCat"><input id="cNombre" type="text" maxlength="30" placeholder="Nueva categoría" aria-label="Nueva categoría"><button class="pri" type="submit">Agregar</button></form>
+    <button id="sug" hidden style="margin-top:10px">Usar categorías sugeridas</button>
+  </div>
+</section>
+
+<style>
+.movs{list-style:none;margin:0;padding:0}
+.movs li{display:grid;grid-template-columns:70px minmax(0,1fr) auto 44px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.movs .d{font-size:14px;color:var(--mute)}
+.movs .t small{display:block;color:var(--mute);font-size:13px}
+.movs .m{text-align:end;font-family:"Inter Tight";font-weight:500}
+.movs .m small{display:block;color:var(--mute);font-size:13px;font-family:Inter;font-weight:400}
+.movs .in{color:var(--ok)}
+.movs li>button{width:44px;padding:0;background:none;color:var(--mute);font-size:20px}
+.vacio{color:var(--mute);padding:14px 0}
+@media(max-width:600px){.movs li{grid-template-columns:42px minmax(0,1fr) auto 36px;gap:8px;font-size:14px}.movs .t small{overflow-wrap:anywhere}.hist{font-size:13px}.hist th,.hist td{padding:8px 4px}}
+</style>
+<section class="panel" style="margin-bottom:26px">
+  <div class="ghead"><h2>Movimientos de <span id="mesLbl2"></span></h2><button id="bFotos">Ver fotos de comprobantes</button></div>
+  <ul class="movs" id="lista"></ul>
+</section>
+
+<style>
+.hist{width:100%;border-collapse:collapse;font-size:15px}
+.hist th{text-align:start;font-weight:500;color:var(--mute);font-size:13px;padding:6px 8px}
+.hist td{padding:10px 8px;border-top:1px solid var(--line)}
+.hist td:not(:first-child),.hist th:not(:first-child){text-align:end}
+.hist tr.sel td{background:#2f1f35}
+.hist td:first-child{text-transform:capitalize}
+.hist button{background:none;padding:0;min-height:auto;color:inherit;text-transform:capitalize;text-decoration:underline;text-decoration-color:var(--dusk)}
+.acum{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:12px}
+.acum .big{font-size:clamp(32px,6vw,48px);font-weight:300;color:var(--rose)}
+</style>
+<section class="panel">
+  <h2>Historial</h2>
+  <div class="acum"><span class="big" id="acum">$0.00</span><span class="mute">ahorrado en total, sumando todos los meses</span></div>
+  <div class="scroll"><table class="hist stack"><thead><tr><th>Mes</th><th>Recibido</th><th>Gastado</th><th>Sobró</th><th>% ahorro</th></tr></thead><tbody id="hist"></tbody></table></div>
+</section>
+
+<style>
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0008;max-width:calc(100% - 32px)}
+#toast button{background:var(--bg);color:var(--ink)}
+</style>
+<section class="panel" style="margin-top:26px">
+  <h2>Tus datos en Google Drive</h2>
+  <p class="mute" style="margin:0 0 12px">Todo se guarda en un solo archivo de tu Drive, "Mis finanzas - datos.json". No lo borres ni le cambies el nombre. Abre esta app con la misma cuenta de Google en tu PC y en tu celular y verás lo mismo.</p>
+  <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+    <button class="pri" id="bDrive" hidden>Traer otro archivo de mi Drive</button>
+    <label style="display:inline-flex"><span style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--line);color:var(--ink);cursor:pointer">Traer archivo de este dispositivo</span><input id="bImp" type="file" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+    <button id="bExp">Descargar una copia</button>
+    <button id="bSalir">Cerrar sesión</button>
+    <span class="mute" id="bMsg"></span>
+  </div>
+</section>
+
+<style>
+.capa{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:16px;overflow:auto}
+#login{background:var(--bg)}
+#login .caja{max-width:440px;text-align:center}
+#login h1{font-size:clamp(36px,8vw,52px);font-weight:500;margin-bottom:14px}
+#login .g{display:inline-flex;gap:10px;align-items:center;background:#fff;color:#1f1f1f;font-weight:600;padding:0 22px;min-height:52px;border-radius:26px;margin:22px 0 12px}
+#login .g svg{width:20px;height:20px}
+#dlg{background:#0009}
+#dlg .caja{background:var(--panel);border-radius:16px;padding:22px;max-width:560px;width:100%;max-height:calc(100vh - 32px);overflow:auto}
+.arch{list-style:none;padding:0;margin:12px 0}
+.arch li{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
+.ghead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}.ghead h2{margin:0}
+.scanbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--dusk);color:#fff;font-weight:600;font-size:15px;cursor:pointer;position:relative}
+.scanbtn svg{width:20px;height:20px}.scanbtn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.scanbtn:focus-within{outline:2px solid var(--rose);outline-offset:2px}
+.scanTop{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.scanTop img{width:84px;max-height:120px;object-fit:cover;border-radius:8px;flex:none}
+.chk{display:flex!important;align-items:center;gap:10px;min-height:44px;color:var(--ink)!important;font-size:15px!important}.chk input{width:20px;min-height:20px;margin:0}
+.it{display:grid;grid-template-columns:minmax(0,1.4fr) 90px minmax(0,1fr);gap:6px;margin-bottom:6px}.it input,.it select{font-size:15px;padding:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:8px 0}
+.gal h3{grid-column:1/-1;margin:10px 0 0;font:600 16px Inter;text-transform:capitalize}
+.foto{display:flex;flex-direction:column;align-items:stretch;gap:2px;text-align:start;background:var(--bg);border-radius:12px;padding:8px;min-height:auto;font-size:14px}
+.foto .im{display:grid;place-items:center;aspect-ratio:3/4;border-radius:8px;background:var(--line);overflow:hidden;color:var(--mute);font-size:12px;text-align:center;padding:4px;margin-bottom:4px}
+.foto .im img{width:100%;height:100%;object-fit:cover}
+.foto b{font-family:"Inter Tight";font-size:17px;font-weight:500}.foto small{color:var(--mute);font-size:12px}
+.grande{display:grid;place-items:center;min-height:200px;background:var(--bg);border-radius:10px;color:var(--mute);overflow:hidden}
+.grande img{max-width:100%;max-height:70vh;display:block}
+.btnlink{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--line);color:var(--ink);text-decoration:none}
+.vf{display:inline-block;min-height:32px;padding:0 10px;margin-top:4px;font-size:13px;background:var(--line);border-radius:8px}
+.acc{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+</style>
+<div id="login" class="capa" hidden><div class="caja">
+  <h1>Mis finanzas</h1>
+  <p>Anota lo que recibes y lo que gastas, en soles o dólares, y mira cuánto te sobra cada mes.</p>
+  <button class="g" id="loginBtn"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-10l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Entrar con Google</button>
+  <p class="mute">Tus datos se guardan en un archivo de <b>tu</b> Google Drive. Nadie más los ve, ni quien te pasó la app. La app solo puede abrir los archivos que ella misma crea o los que tú le elijas.</p>
+  <p id="loginMsg" style="color:var(--rose)"></p>
+</div></div>
+<div id="dlg" class="capa" hidden role="dialog" aria-modal="true"><div class="caja" id="dlgBody"></div></div>
+
+<div id="toast" hidden role="status"><span id="toastTxt"></span><button id="toastBtn">Deshacer</button></div>
+
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hoy=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const num=(n,d=2)=>n.toLocaleString('es-PE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd=n=>(n<0?'-$':'$')+num(Math.abs(n));
+const sol=n=>'S/ '+num(n);
+const MESES=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const mesTxt=k=>{const [y,m]=k.split('-');return MESES[+m-1]+' '+y};
+const VIEJOS=['#ff8fa3','#8f7aa8','#9ee6c0','#ffd27a','#7ac8ff','#f2a2ff','#ffb38a','#c9e47a','#a0a8ff','#ff7a7a'];
+const COLORES=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+const GRIS='#7d6c86';
+const colorDe=c=>{if(!c)return GRIS;if(COLORES.includes(c.color))return c.color;const i=VIEJOS.indexOf(c.color);return i>=0?COLORES[i%COLORES.length]:GRIS};
+const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const pt=(r,a)=>[(100+r*Math.sin(a)).toFixed(2),(100-r*Math.cos(a)).toFixed(2)];
+function arco(a0,a1,R=94,r=62){const L=a1-a0>Math.PI?1:0,[x0,y0]=pt(R,a0),[x1,y1]=pt(R,a1),[x2,y2]=pt(r,a1),[x3,y3]=pt(r,a0);return `M${x0} ${y0}A${R} ${R} 0 ${L} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${L} 0 ${x3} ${y3}Z`}
+let rebanadas=[],totalDona=0;
+let vista='USD';try{if(localStorage.getItem('fin-vista')==='PEN')vista='PEN'}catch{}
+const tcRef=()=>parseFloat(document.getElementById('gTc')?.value)||tcDef;
+const V=m=>vista==='PEN'?(m.moneda==='PEN'?m.monto:m.usd*tcRef()):(m.usd??m.monto/tcRef());
+const M=n=>vista==='PEN'?(n<0?'-S/ ':'S/ ')+num(Math.abs(n)):usd(n);
+const CASAS={'Western Union':3.458,'Cambio Mundial':3.468,'kambio online 2':3.46,'CambiaFX':3.459,'Dollar House':3.467,'inka money':3.455,'Dichikash':3.462,'Money House':3.467,'Okane':3.44,'Mercado Cambiario':3.458,'Cambio Digital':3.465,'Tu Cambista':3.457,'cambiosol':3.463,'Inticambio':3.466,'Dolarex':3.4,'sr Cambio':3.46,'Dinekash':3.456,'Chaski Dolar':3.456,'DEFI PERU':3.462,'Gordito digital':3.46,'MetaFX':3.464,'Market Dollar':3.455};
+let tasas={};try{tasas=JSON.parse(localStorage.getItem('fin-casas'))||{}}catch{}
+for(const [n,v] of Object.entries(CASAS))tasas[n]??={tc:v,fecha:'2026-12-17'};
+const guardarTasas=()=>{try{localStorage.setItem('fin-casas',JSON.stringify(tasas))}catch{}};
+const SUG=['Comida','Vivienda','Transporte','Servicios','Suscripciones','Salud','Ocio','Ropa','Otros'];
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let movs=[],cats=[],catsListas=false,mes=hoy().slice(0,7),moneda='PEN',pago='efectivo',store=null,ultimoBorrado=null;
+let tcDef=3.471;
+try{const t=parseFloat(localStorage.getItem('fin-tc'));if(t>0)tcDef=t}catch{}
+
+/* ---------- almacenamiento: copia local + un archivo en Google Drive ---------- */
+const CFG=self.MF_CONFIG||{};
+const K='fin-drive-v2',NOMBRE='Mis finanzas - datos.json';
+const vacio=()=>({app:'mis-finanzas',v:2,movs:{},cats:{},borrados:{}});
+let D=vacio();
+try{const o=JSON.parse(localStorage.getItem(K));if(o&&o.movs)D={...vacio(),...o}}catch{}
+const guardarLocal=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch{}};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch{return null}},lsSet=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}};
+const subs={};
+const emit=c=>subs[c]&&subs[c](Object.entries(D[c]).map(([id,v])=>({id,...v})),false);
+const emitir=()=>{emit('movs');emit('cats')};
+function crearGasto(d){
+  const ss=vista==='PEN',tc=parseFloat($('#gTc').value),mon=ss?'PEN':(d.moneda||'PEN');
+  if(!ss&&mon==='PEN'&&!(tc>0))return false;
+  const o={tipo:'gas',monto:d.monto,moneda:mon,usd:ss?null:mon==='PEN'?Math.round(d.monto/tc*100)/100:d.monto,fecha:d.fecha,pago:d.pago,cat:d.cat,desc:d.desc,creado:new Date().toISOString()};
+  if(d.comp)o.comp=d.comp;
+  if(d.foto)o.foto=d.foto;
+  if(mon==='PEN'&&!ss){o.tc=tc;if($('#gCasa').value)o.casa=$('#gCasa').value;try{localStorage.setItem('fin-tc',tc)}catch{}}
+  guardar('movs',uid(),o);return true;
+}
+function cambio(c){guardarLocal();emit(c);programarSync()}
+store={
+  sub(c,cb){subs[c]=cb;emit(c)},
+  async set(c,id,o){D[c][id]={...o,mod:Date.now()};delete D.borrados[id];cambio(c)},
+  async del(c,id){delete D[c][id];D.borrados[id]=Date.now();cambio(c)}};
+
+/* unir dos copias del mismo archivo (mismos ids): gana el cambio más reciente */
+function unir(a,b){
+  const r=vacio();
+  for(const x of[a,b])for(const [id,t] of Object.entries(x?.borrados||{}))if(typeof t==='number')r.borrados[id]=Math.max(r.borrados[id]||0,t);
+  for(const c of['movs','cats'])for(const x of[a,b])for(const [id,o] of Object.entries(x?.[c]||{})){if(!o||typeof o!=='object')continue;const p=r[c][id];if(!p||(o.mod||0)>(p.mod||0))r[c][id]=o}
+  for(const [id,t] of Object.entries(r.borrados))for(const c of['movs','cats'])if(r[c][id]){if((r[c][id].mod||0)>t)delete r.borrados[id];else delete r[c][id]}
+  return r;
+}
+/* comparar otro archivo: qué es nuevo y qué ya está (aunque tenga otro id) */
+const movValido=m=>m&&(m.tipo==='ing'||m.tipo==='gas')&&typeof m.monto==='number'&&m.monto>0&&/^\d{4}-\d\d-\d\d$/.test(m.fecha||'')&&(m.moneda==='PEN'||m.moneda==='USD');
+const firma=m=>[m.tipo,m.fecha,m.monto,m.moneda,(m.desc||'').trim().toLowerCase(),m.cat||''].join('|');
+function analizar(F){
+  const ya=new Set(Object.values(D.movs).map(firma)),nuevos={},cats={};let dup=0,malos=0;
+  for(const [id,m] of Object.entries(F?.movs||{})){
+    if(!movValido(m)){malos++;continue}
+    if(D.movs[id]||ya.has(firma(m))){dup++;continue}
+    const f=firma(m);ya.add(f);
+    nuevos[id]={tipo:m.tipo,monto:m.monto,moneda:m.moneda,usd:typeof m.usd==='number'?m.usd:null,fecha:m.fecha,desc:String(m.desc||'').slice(0,80),cat:String(m.cat||'').slice(0,30),pago:m.pago==='tarjeta'?'tarjeta':m.tipo==='gas'?'efectivo':undefined,tc:typeof m.tc==='number'?m.tc:undefined,casa:m.casa?String(m.casa).slice(0,40):undefined,comp:m.comp?String(m.comp).slice(0,20):undefined,foto:m.foto?.id?{id:String(m.foto.id).slice(0,120),nombre:String(m.foto.nombre||'').slice(0,100)}:undefined,creado:m.creado||''};
+    if(nuevos[id].moneda==='USD'&&nuevos[id].usd==null)nuevos[id].usd=m.monto;
+  }
+  const nom=new Set(Object.values(D.cats).map(c=>c.nombre.toLowerCase()));
+  for(const [id,c] of Object.entries(F?.cats||{}))if(c?.nombre&&!D.cats[id]&&!nom.has(String(c.nombre).toLowerCase())){cats[id]={nombre:String(c.nombre).slice(0,30),color:String(c.color||'')};nom.add(String(c.nombre).toLowerCase())}
+  return{nuevos,cats,dup,malos,total:Object.keys(F?.movs||{}).length};
+}
+function aplicar(a){
+  const t=Date.now();
+  for(const [id,m] of Object.entries(a.nuevos)){D.movs[id]={...JSON.parse(JSON.stringify(m)),mod:t};delete D.borrados[id]}
+  for(const [id,c] of Object.entries(a.cats)){D.cats[id]={...c,mod:t};delete D.borrados[id]}
+  guardarLocal();emitir();programarSync();
+}
+
+/* ---------- Google Drive ---------- */
+let token=null,tokenExp=0,tokenClient=null,fileId=lsGet('fin-drive-file'),syncTimer=null,sincronizando=false,pendiente=false,ultimaSync=0,pidiendo=false,primera=true;
+const hayCuenta=()=>!!lsGet('fin-cuenta');
+async function api(url,opt={}){
+  if(!token||Date.now()>tokenExp){token=null;estadoSync();throw new Error('sin-token')}
+  const r=await fetch(url,{...opt,headers:{...(opt.headers||{}),Authorization:'Bearer '+token}});
+  if(r.status===401){token=null;estadoSync();throw new Error('sin-token')}
+  if(!r.ok){const e=new Error('Google Drive respondió '+r.status);e.status=r.status;throw e}
+  return r;
+}
+async function buscarArchivos(){
+  const q=encodeURIComponent("trashed=false and mimeType='application/json' and (name contains 'finanzas' or name contains 'Finanzas')");
+  const r=await api(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&orderBy=modifiedTime desc&pageSize=50&fields=files(id,name,modifiedTime,size)`);
+  return (await r.json()).files||[];
+}
+const leerArchivo=async id=>(await api(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)).json();
+async function subir(){
+  const data=JSON.stringify({...D,actualizado:new Date().toISOString()});
+  if(fileId){
+    try{await api(`https://www.googleapis.com/upload/drive/v3/files/${encodeURIComponent(fileId)}?uploadType=media`,{method:'PATCH',headers:{'Content-Type':'application/json'},body:data});return}
+    catch(e){if(e.status!==404)throw e;fileId=null}
+  }
+  const b='mf'+Date.now(),meta={name:NOMBRE,mimeType:'application/json',description:'Datos de la app Mis finanzas. No lo borres: aquí están tus ingresos y gastos.'};
+  const body=`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${b}\r\nContent-Type: application/json\r\n\r\n${data}\r\n--${b}--`;
+  const r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body});
+  fileId=(await r.json()).id;lsSet('fin-drive-file',fileId);
+}
+async function sync(){
+  if(!token)return;
+  if(sincronizando){pendiente=true;return}
+  sincronizando=true;estadoSync('Sincronizando con tu Google Drive…');
+  try{
+    if(fileId){try{const R=await leerArchivo(fileId);if(R?.app==='mis-finanzas')D=unir(D,R)}catch(e){if(e.status===404){fileId=null;lsSet('fin-drive-file',null)}else throw e}}
+    try{await subirFotos()}catch(e){if(e.message==='sin-token')throw e}
+    await subir();guardarLocal();emitir();ultimaSync=Date.now();estadoSync();
+  }catch(e){if(e.message!=='sin-token')estadoSync('No se pudo sincronizar ('+e.message+'). Tus cambios siguen guardados en este dispositivo.')}
+  finally{sincronizando=false;if(pendiente){pendiente=false;programarSync()}}
+}
+function programarSync(){clearTimeout(syncTimer);if(token)syncTimer=setTimeout(sync,1500)}
+async function alConectar(){
+  estadoSync('Revisando tu Google Drive…');
+  try{
+    const fs=await buscarArchivos();
+    if(fileId&&!fs.some(f=>f.id===fileId)){fileId=null;lsSet('fin-drive-file',null)}
+    if(!fileId){const p=fs.find(f=>f.name===NOMBRE);if(p){fileId=p.id;lsSet('fin-drive-file',fileId)}}
+    await sync();
+    let ign=[];try{ign=JSON.parse(lsGet('fin-ignorados'))||[]}catch{}
+    const otros=fs.filter(f=>f.id!==fileId&&!ign.includes(f.id));
+    if(otros.length)revisarParecidos(otros);
+  }catch(e){if(e.message!=='sin-token')estadoSync('No se pudo revisar tu Drive ('+e.message+').')}
+}
+function initGis(){
+  if(tokenClient)return true;
+  if(!CFG.clientId||!self.google?.accounts?.oauth2)return false;
+  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CFG.clientId,scope:'https://www.googleapis.com/auth/drive.file',
+    callback:r=>{pidiendo=false;if(r.error){loginMsg('Google no dio permiso ('+r.error+'). Vuelve a intentarlo.');estadoSync();return}
+      token=r.access_token;tokenExp=Date.now()+((+r.expires_in||3600)-60)*1000;lsSet('fin-cuenta','1');$('#login').hidden=true;alConectar()},
+    error_callback:e=>{pidiendo=false;loginMsg(e?.type==='popup_closed'?'Cerraste la ventana de Google antes de terminar.':'No se pudo abrir la ventana de Google. Si el navegador bloquea ventanas emergentes, permítelas para esta página.');estadoSync()}});
+  return true;
+}
+function conectar(silencioso){
+  if(pidiendo)return;
+  if(!initGis()){loginMsg(CFG.clientId?'Cargando Google… inténtalo en unos segundos.':'Falta configurar config.js (lee la guía).');return}
+  pidiendo=true;tokenClient.requestAccessToken({prompt:silencioso?'':'select_account'});
+}
+function loginMsg(t){$('#loginMsg').textContent=t}
+function estadoSync(t){
+  const b=$('#sync');
+  b.textContent=token?'Sincronizar':'Conectar Drive';
+  b.hidden=!hayCuenta();
+  if(t){estado(t);return}
+  const pf=fotosPendientes().size;
+  if(token&&pf&&!sincronizando)estado(pf+(pf===1?' foto por subir':' fotos por subir')+' a tu Drive.');
+  else if(token)estado('Guardado en tu Google Drive'+(ultimaSync?' · '+new Date(ultimaSync).toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'}):''));
+  else if(hayCuenta())estado('Sin conexión con Drive: lo que anotes se guarda en este dispositivo y se sube al conectar.');
+  else estado('');
+}
+/* ---------- archivos parecidos e importación ---------- */
+function dialogo(html){$('#dlgBody').innerHTML=html;$('#dlg').hidden=false;$('#dlg').querySelector('button')?.focus()}
+const cerrarDlg=()=>{$('#dlg').hidden=true;$('#dlgBody').innerHTML=''};
+const fechaHora=s=>{try{return new Date(s).toLocaleString('es-PE',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return ''}};
+let pendientes=[];
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+async function revisarParecidos(fs){
+  const lista=[];
+  for(const f of fs.slice(0,10)){try{const o=await leerArchivo(f.id);if(o?.app!=='mis-finanzas'&&!o?.movs)continue;lista.push({f,a:analizar(o)})}catch{}}
+  pendientes=lista.filter(x=>Object.keys(x.a.nuevos).length||Object.keys(x.a.cats).length);
+  const sinNada=lista.filter(x=>!pendientes.includes(x));ignorar(sinNada.map(x=>x.f.id));
+  if(!pendientes.length)return;
+  dialogo(`<h2>Encontramos ${pendientes.length===1?'otro archivo parecido':pendientes.length+' archivos parecidos'} en tu Drive</h2>
+  <p class="mute">Puede ser de otro celular o PC donde usaste la app antes de conectarla. Revisamos cada uno contra tus datos:</p>
+  <ul class="arch">${pendientes.map((x,i)=>`<li><b>${esc(x.f.name)}</b><span class="mute">Modificado ${esc(fechaHora(x.f.modifiedTime))}</span><span>${pl(Object.keys(x.a.nuevos).length,'movimiento nuevo','movimientos nuevos')} · ${x.a.dup} ya ${x.a.dup===1?'lo tienes':'los tienes'}${Object.keys(x.a.cats).length?' · '+pl(Object.keys(x.a.cats).length,'categoría nueva','categorías nuevas'):''}</span><div class="acc"><button class="pri" data-unir="${i}">Traer lo nuevo</button><button data-ign="${i}">Ignorar</button></div></li>`).join('')}</ul>
+  <p class="mute">"Traer lo nuevo" copia a tu archivo principal solo lo que no tienes. El otro archivo queda igual en tu Drive; si quieres, bórralo tú después.</p>
+  <div class="acc"><button id="dlgCerrar">Decidir después</button></div>`);
+}
+function ignorar(ids){if(!ids.length)return;let ign=[];try{ign=JSON.parse(lsGet('fin-ignorados'))||[]}catch{}lsSet('fin-ignorados',JSON.stringify([...new Set([...ign,...ids])]))}
+function confirmarImport(o,origen){
+  const a=analizar(o),n=Object.keys(a.nuevos).length,nc=Object.keys(a.cats).length;
+  if(!n&&!nc){dialogo(`<h2>No hay nada nuevo</h2><p>${esc(origen)}: los ${a.dup} movimientos ya están en tus datos${a.malos?` (y ${a.malos} no se pudieron leer)`:''}.</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>`);return}
+  pendientes=[{a}];
+  dialogo(`<h2>¿Traer este archivo?</h2><p>${esc(origen)}</p><ul class="arch"><li><span>${pl(n,'movimiento nuevo','movimientos nuevos')}</span><span>${a.dup} ya ${a.dup===1?'lo tienes':'los tienes'} (no se duplican)</span>${nc?`<span>${pl(nc,'categoría nueva','categorías nuevas')}</span>`:''}${a.malos?`<span class="mute">${a.malos} no se pudieron leer y se omiten</span>`:''}</li></ul><div class="acc"><button class="pri" data-unir="0">Traer lo nuevo</button><button id="dlgCerrar">Cancelar</button></div>`);
+}
+function abrirPicker(){
+  if(!token){conectar(true);return}
+  const go=()=>{const v=new google.picker.DocsView(google.picker.ViewId.DOCS).setMimeTypes('application/json').setMode(google.picker.DocsViewMode.LIST);
+    new google.picker.PickerBuilder().addView(v).setOAuthToken(token).setDeveloperKey(CFG.apiKey).setAppId(CFG.appId).setLocale('es').setTitle('Elige un archivo de Mis finanzas')
+      .setCallback(async d=>{if(d.action!==google.picker.Action.PICKED)return;const doc=d.docs[0];try{const o=await leerArchivo(doc.id);if(!o?.movs)throw 0;confirmarImport(o,'Archivo de Drive "'+doc.name+'"')}catch{dialogo(`<h2>Ese archivo no sirve</h2><p>No es un archivo de Mis finanzas.</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>`)}}).build().setVisible(true)};
+  if(self.google?.picker)go();else if(self.gapi)gapi.load('picker',go);else $('#bMsg').textContent='Google todavía está cargando. Inténtalo en unos segundos.';
+}
+
+async function guardar(c,id,o){
+  try{await store.set(c,id,o)}catch(e){estado('No se pudo guardar: '+(e?.message||e),true)}
+}
+async function borrar(c,id){
+  try{await store.del(c,id)}catch(e){estado('No se pudo borrar: '+(e?.message||e),true)}
+}
+function estado(t){$('#estado').textContent=t}
+
+/* ---------- cálculos ---------- */
+const delMes=k=>movs.filter(m=>(m.fecha||'').startsWith(k));
+function resumen(k){
+  const ms=delMes(k);let ing=0,gas=0,gasS=0,tarj=0;
+  for(const m of ms){if(m.tipo==='ing')ing+=V(m);else{gas+=V(m);if(m.pago==='tarjeta')tarj+=V(m);if(m.moneda==='PEN')gasS+=m.monto}}
+  return{ing,gas,gasS,tarj,efec:gas-tarj,sobra:ing-gas};
+}
+const colorCat=n=>colorDe(cats.find(x=>x.nombre===n));
+function centro(i){
+  const s=rebanadas[i];
+  $('#donaBox').classList.toggle('hov',s!=null);
+  document.querySelectorAll('#dona path,#leyenda li').forEach(e=>e.classList.toggle('on',s!=null&&+e.dataset.i===i));
+  $('#cVal').textContent=M(s?s.usd:totalDona);
+  $('#cLbl').textContent=s?s.n+' · '+Math.round(s.usd/totalDona*100)+'%':'gastado en total';
+}
+
+/* ---------- render ---------- */
+function render(){
+  const r=resumen(mes);
+  $('#mesLbl').textContent=mesTxt(mes);$('#mesLbl2').textContent=mesTxt(mes);
+  $('#sobra').textContent=M(r.sobra);
+  $('#sobra').classList.toggle('neg',r.sobra<0);
+  $('#sobraLbl').textContent=r.sobra<0?'Gastaste de más este mes':'Te sobra este mes';
+  $('#fIng').textContent=M(r.ing);
+  $('#fGas').textContent=M(r.gas);
+  $('#fGasS').textContent=vista==='USD'&&r.gasS?'('+sol(r.gasS)+' en soles)':'';
+  $('#fPago').innerHTML=r.gas?`<div><div class="mute">Pagado en efectivo</div><span>${M(r.efec)}</span></div><div class="tc"><div class="mute">Con tarjeta de crédito (por pagar)</div><span>${M(r.tarj)}</span></div>`:'';
+  const hayOtra=delMes(mes).some(m=>vista==='PEN'?m.moneda!=='PEN':(m.moneda==='PEN'&&!m.tc));
+  $('#vistaNota').textContent=!hayOtra?'':vista==='PEN'?'Lo que anotaste en dólares se muestra en soles al tipo de cambio '+num(tcRef(),3)+'.':'Lo que anotaste en soles sin tipo de cambio se muestra en dólares a '+num(tcRef(),3)+'.';
+  $('#fPct').textContent=r.ing?Math.round(r.sobra/r.ing*100)+'%':'—';
+  const p=r.ing?Math.min(100,r.gas/r.ing*100):(r.gas?100:0);
+  $('#barra').style.width=p+'%';
+  $('#barraTxt').textContent=r.ing?'Gastaste el '+Math.round(r.gas/r.ing*100)+'% de lo que recibiste':(r.gas?'Aún no registras ingresos este mes':'Sin movimientos este mes');
+
+  // por categoría
+  const por={};
+  for(const m of delMes(mes))if(m.tipo==='gas'){const k=m.cat||'Sin categoría';(por[k]??={usd:0,sol:0}).usd+=V(m);if(m.moneda==='PEN')por[k].sol+=m.monto}
+  let filas=Object.entries(por).sort((a,b)=>b[1].usd-a[1].usd).map(([n,v])=>({n,usd:v.usd,sol:v.sol,c:n==='Sin categoría'?GRIS:colorCat(n)}));
+  if(filas.length>8){const resto=filas.slice(7);filas=filas.slice(0,7);filas.push({n:'Otras ('+resto.length+')',usd:resto.reduce((s,x)=>s+x.usd,0),sol:resto.reduce((s,x)=>s+x.sol,0),c:GRIS})}
+  rebanadas=filas;totalDona=r.gas;
+  let a=0;
+  $('#dona').innerHTML=filas.length&&r.gas>0?filas.map((s,i)=>{const b=a+Math.min(s.usd/r.gas*2*Math.PI,2*Math.PI-1e-4),p=`<path data-i="${i}" d="${arco(a,b)}" fill="${s.c}"><title>${esc(s.n)}: ${M(s.usd)}</title></path>`;a=b;return p}).join(''):'<circle cx="100" cy="100" r="78" fill="none" stroke="#3a2a40" stroke-width="32"/>';
+  $('#leyenda').innerHTML=filas.length?filas.map((s,i)=>`<li data-i="${i}"><i style="background:${s.c}"></i><span>${esc(s.n)}</span><span class="n">${M(s.usd)}<small>${vista==='USD'&&s.sol?sol(s.sol)+' · ':''}${Math.round(s.usd/r.gas*100)}%</small></span></li>`).join(''):'<li style="display:block;color:var(--mute)">Todavía no hay gastos este mes.</li>';
+  centro(null);
+
+  // gasto por mes
+  const conGasto=[...new Set(movs.map(m=>(m.fecha||'').slice(0,7)).filter(Boolean)),mes].sort();
+  const ks=[];{let [y,mm]=conGasto[0].split('-').map(Number);const fin=conGasto[conGasto.length-1];for(;;){const k=y+'-'+String(mm).padStart(2,'0');ks.push(k);if(k>=fin)break;if(++mm>12){mm=1;y++}}}
+  const ult=ks.slice(-12),vals=ult.map(k=>resumen(k).gas),pos=vals.filter(v=>v>0);
+  const mx=Math.max(...vals,0),hi=pos.length?Math.max(...pos):null,lo=pos.length>1?Math.min(...pos):null;
+  const iHi=vals.indexOf(hi),iLo=lo!=null?vals.lastIndexOf(lo):-1;
+  $('#meses').innerHTML=ult.map((k,i)=>{const [y,mm]=k.split('-');return `<button class="mcol${i===iHi?' max':''}${i===iLo&&iLo!==iHi?' min':''}${k===mes?' sel':''}" data-mes="${k}" aria-label="${mesTxt(k)}: ${M(vals[i])} gastado"><span class="v">${vals[i]?M(vals[i]):''}</span><i style="height:${mx?(vals[i]/mx*100*0.86).toFixed(1):0}%"></i></button>`}).join('');
+  $('#mlbl').innerHTML=ult.map(k=>{const [y,mm]=k.split('-');return `<span class="${k===mes?'sel':''}">${MESC[+mm-1]} ${y.slice(2)}</span>`}).join('');
+  $('#clave').innerHTML=hi==null?'<span class="mute">Cuando registres gastos verás aquí cada mes.</span>':`<span><i style="background:var(--rose)"></i>Más gastaste: <b>${mesTxt(ult[iHi])}</b> · ${M(hi)}</span>`+(iLo>=0&&iLo!==iHi?`<span><i style="background:var(--ok)"></i>Menos gastaste: <b>${mesTxt(ult[iLo])}</b> · ${M(lo)}</span>`:'<span class="mute">Con un mes más de datos verás también el más bajo.</span>');
+
+  // categorías
+  const cs=[...cats].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  $('#chips').innerHTML=cs.map(c=>`<span class="chip"><i style="background:${colorDe(c)}"></i>${esc(c.nombre)}<button data-delcat="${esc(c.id)}" aria-label="Quitar ${esc(c.nombre)}">×</button></span>`).join('');
+  $('#sug').hidden=!(catsListas&&!cats.length);
+  const sel=$('#gCat'),prev=sel.value;
+  sel.innerHTML=(cs.length?'':'<option value="">Sin categoría</option>')+cs.map(c=>`<option>${esc(c.nombre)}</option>`).join('');
+  if(prev&&cs.some(c=>c.nombre===prev))sel.value=prev;
+
+  // lista
+  const ms=delMes(mes).sort((a,b)=>(b.fecha+b.creado).localeCompare(a.fecha+a.creado));
+  $('#lista').innerHTML=ms.length?ms.map(m=>{
+    const g=m.tipo==='gas';
+    const det=m.moneda==='PEN'?(m.tc?`<small>${vista==='USD'?sol(m.monto)+' · ':''}TC ${num(m.tc,3)}${m.casa?' · '+esc(m.casa):''}</small>`:(vista==='USD'?`<small>${sol(m.monto)}</small>`:'')):(vista==='PEN'?`<small>${usd(m.usd)} · a TC ${num(tcRef(),3)}</small>`:'');
+    return `<li><span class="d">${esc(m.fecha.slice(8))}/${esc(m.fecha.slice(5,7))}</span><span class="t">${esc(m.desc||(g?'Gasto':'Ingreso'))}<small>${g?esc(m.cat||'Sin categoría')+' · '+(m.pago==='tarjeta'?'Tarjeta':'Efectivo')+(m.comp?' · '+esc(m.comp):''):'Ingreso'}</small>${m.foto&&(m.foto.id||m.foto.l)?`<button class="vf" data-vf="${esc(m.foto.id||m.foto.l)}">Ver foto</button>`:''}</span><span class="m ${g?'':'in'}">${g?'-':'+'}${M(V(m))}${det}</span><button data-del="${esc(m.id)}" aria-label="Borrar movimiento">×</button></li>`}).join(''):'<li class="vacio" style="display:block">Sin movimientos. Agrega tu primer ingreso o gasto arriba.</li>';
+
+  // historial
+  const meses=[...new Set(movs.map(m=>(m.fecha||'').slice(0,7)).filter(Boolean))].sort().reverse();
+  let acum=0;
+  $('#hist').innerHTML=meses.length?meses.map(k=>{const x=resumen(k);acum+=x.sobra;return `<tr class="${k===mes?'sel':''}"><td><button data-mes="${k}">${mesTxt(k)}</button></td><td>${M(x.ing)}</td><td>${M(x.gas)}</td><td style="color:${x.sobra<0?'var(--rose)':'var(--ok)'}">${M(x.sobra)}</td><td>${x.ing?Math.round(x.sobra/x.ing*100)+'%':'—'}</td></tr>`}).join(''):'<tr><td colspan="5" class="vacio">Aquí aparecerá cada mes que registres.</td></tr>';
+  $('#acum').textContent=M(acum);
+  const w=$('#mesesWrap');w.scrollLeft=w.scrollWidth;
+  conv();
+}
+
+function conv(){
+  const m=parseFloat($('#gMonto').value),tc=parseFloat($('#gTc').value);
+  $('#gConv').textContent=vista==='PEN'?'':m>0?(moneda==='PEN'?(tc>0?'= '+usd(m/tc):''):'= '+usd(m)):'';
+}
+function setMoneda(x){
+  moneda=x;$('#mPEN').setAttribute('aria-pressed',x==='PEN');$('#mUSD').setAttribute('aria-pressed',x==='USD');
+  $('#tcWrap').hidden=x!=='PEN';$('#casaRow').hidden=x!=='PEN';$('#gTc').required=x==='PEN';conv();
+}
+function moverMes(d){const [y,m]=mes.split('-').map(Number);const t=new Date(y,m-1+d,1);mes=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');render()}
+function toast(t,undo){
+  $('#toastTxt').textContent=t;$('#toast').hidden=false;$('#toastBtn').hidden=!undo;ultimoBorrado=undo;
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{$('#toast').hidden=true;ultimoBorrado=null},6000);
+}
+
+/* ---------- eventos ---------- */
+$('#iFecha').value=hoy();$('#gFecha').value=hoy();$('#gTc').value=tcDef;
+$('#prev').onclick=()=>moverMes(-1);$('#next').onclick=()=>moverMes(1);
+$('#mPEN').onclick=()=>setMoneda('PEN');$('#mUSD').onclick=()=>setMoneda('USD');
+const setPago=x=>{pago=x;$('#pEf').setAttribute('aria-pressed',x==='efectivo');$('#pTc').setAttribute('aria-pressed',x==='tarjeta')};
+$('#pEf').onclick=()=>setPago('efectivo');$('#pTc').onclick=()=>setPago('tarjeta');
+const fechaCorta=f=>f.slice(8)+'/'+f.slice(5,7);
+function infoCasa(){const c=$('#gCasa').value,t=tasas[c];$('#casaInfo').textContent=c&&t?'Compra guardada: '+num(t.tc,3)+' ('+(t.fecha===hoy()?'hoy':fechaCorta(t.fecha))+')'+(t.fecha===hoy()?'':' · actualízala'):'Escribe el tipo de cambio a mano.'}
+$('#gCasa').innerHTML='<option value="">Otra / a mano</option>'+Object.keys(tasas).sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<option>${esc(n)}</option>`).join('');
+try{const c=localStorage.getItem('fin-casa');if(c&&tasas[c]){$('#gCasa').value=c;$('#gTc').value=tasas[c].tc}}catch{}
+infoCasa();
+$('#gCasa').onchange=()=>{const c=$('#gCasa').value;try{localStorage.setItem('fin-casa',c)}catch{}if(c&&tasas[c])$('#gTc').value=tasas[c].tc;infoCasa();conv();if(vista==='PEN')render()};
+$('#gTc').oninput=()=>{const c=$('#gCasa').value,v=parseFloat($('#gTc').value);if(c&&v>0){tasas[c]={tc:v,fecha:hoy()};guardarTasas();infoCasa()}conv();if(vista==='PEN')render()};
+$('#gMonto').oninput=conv;
+let monIng='USD';
+const setMonIng=x=>{monIng=x;$('#iUSD').setAttribute('aria-pressed',x==='USD');$('#iPEN').setAttribute('aria-pressed',x==='PEN');$('#iTcWrap').hidden=x!=='PEN';$('#iTc').required=x==='PEN';$('#iMLbl').textContent=x==='PEN'?'Monto (S/)':'Monto (USD)';if(x==='PEN'&&!$('#iTc').value)$('#iTc').value=$('#gTc').value};
+$('#iUSD').onclick=()=>setMonIng('USD');$('#iPEN').onclick=()=>setMonIng('PEN');
+const setVista=x=>{vista=x;try{localStorage.setItem('fin-vista',x)}catch{}document.body.classList.toggle('soles',x==='PEN');if(x==='PEN'){setMoneda('PEN');setMonIng('PEN')}else{setMonIng('USD')}$('#vUSD').setAttribute('aria-pressed',x==='USD');$('#vPEN').setAttribute('aria-pressed',x==='PEN');render()};
+$('#vUSD').onclick=()=>setVista('USD');$('#vPEN').onclick=()=>setVista('PEN');
+setVista(vista);
+
+$('#fIngreso').addEventListener('submit',e=>{
+  e.preventDefault();if(!store)return;
+  const monto=parseFloat($('#iMonto').value);if(!(monto>0))return;
+  const fecha=$('#iFecha').value||hoy();
+  const o={tipo:'ing',monto,moneda:monIng,usd:monto,fecha,desc:$('#iDesc').value.trim(),creado:new Date().toISOString()};
+  if(monIng==='PEN'){if(vista==='PEN')o.usd=null;else{const tc=parseFloat($('#iTc').value);if(!(tc>0))return;o.tc=tc;o.usd=Math.round(monto/tc*100)/100}}
+  guardar('movs',uid(),o);
+  $('#iMonto').value='';$('#iDesc').value='';mes=fecha.slice(0,7);
+});
+$('#fGasto').addEventListener('submit',e=>{
+  e.preventDefault();if(!store)return;
+  const monto=parseFloat($('#gMonto').value);if(!(monto>0))return;
+  const fecha=$('#gFecha').value||hoy();
+  if(!crearGasto({monto,moneda,fecha,pago,cat:$('#gCat').value,desc:$('#gDesc').value.trim()}))return;
+  $('#gMonto').value='';$('#gDesc').value='';mes=fecha.slice(0,7);conv();
+});
+$('#fCat').addEventListener('submit',e=>{
+  e.preventDefault();if(!store)return;
+  const n=$('#cNombre').value.trim();if(!n)return;
+  if(cats.some(c=>c.nombre.toLowerCase()===n.toLowerCase())){$('#cNombre').value='';return}
+  const usados=cats.map(colorDe);guardar('cats',uid(),{nombre:n,color:COLORES.find(x=>!usados.includes(x))||COLORES[cats.length%COLORES.length]});
+  $('#cNombre').value='';
+});
+$('#sug').onclick=()=>{if(!store)return;$('#sug').hidden=true;SUG.forEach((n,i)=>guardar('cats',uid(),{nombre:n,color:COLORES[i%COLORES.length]}))};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.vf&&!b.closest('#dlg')){verFoto(b.dataset.vf);return}
+  if(b.dataset.del){const m=movs.find(x=>x.id===b.dataset.del);if(!m)return;const {id,...o}=m;borrar('movs',id);toast('Movimiento borrado',()=>guardar('movs',id,o))}
+  else if(b.dataset.delcat){const c=cats.find(x=>x.id===b.dataset.delcat);if(!c)return;const {id,...o}=c;borrar('cats',id);toast('Categoría “'+c.nombre+'” quitada (sus gastos se conservan)',()=>guardar('cats',id,o))}
+  else if(b.dataset.mes){mes=b.dataset.mes;render();scrollTo({top:0,behavior:'smooth'})}
+});
+const hov=e=>{const t=e.target.closest('#dona path,#leyenda li[data-i]');centro(t?+t.dataset.i:null)};
+for(const id of['#dona','#leyenda']){$(id).addEventListener('pointerover',hov);$(id).addEventListener('pointerleave',()=>centro(null))}
+$('#toastBtn').onclick=()=>{ultimoBorrado?.();ultimoBorrado=null;$('#toast').hidden=true};
+
+/* ---------- escanear boletas y facturas ---------- */
+const OCR=Object.assign({
+  jsqr:'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js',
+  lib:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js',
+  workerPath:'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/worker.min.js',
+  corePath:'https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1',
+  langPath:'https://cdn.jsdelivr.net/npm/@tesseract.js-data/spa@1.0.0/4.0.0_best_int'},self.MF_OCR||{});
+const cargados={};
+const cargarJs=src=>cargados[src]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{delete cargados[src];no(new Error('sin-red'))};document.head.append(s)});
+let ocrWorker=null,ocrPaso=null;
+async function lienzo(file,max){
+  const img=await createImageBitmap(file);const k=Math.min(1,max/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,c.width,c.height);return c;
+}
+function leerQR(c){
+  for(const m of[1,0.6,0.35]){
+    let cv=c;if(m<1){cv=document.createElement('canvas');cv.width=Math.round(c.width*m);cv.height=Math.round(c.height*m);cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height)}
+    const d=cv.getContext('2d',{willReadFrequently:true}).getImageData(0,0,cv.width,cv.height);
+    const r=self.jsQR?.(d.data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});
+    if(r?.data){const q=qrSunat(r.data);if(q)return q}
+  }
+  return null;
+}
+/* QR de comprobantes electrónicos SUNAT: RUC|TIPO|SERIE|NÚMERO|IGV|TOTAL|FECHA|TIPO DOC|NRO DOC| */
+function qrSunat(s){
+  const p=String(s).split('|').map(x=>x.trim());
+  if(p.length<7||!/^\d{11}$/.test(p[0]))return null;
+  const total=parseFloat(p[5].replace(',','.'));if(!(total>0))return null;
+  return{ruc:p[0],tipo:p[1]==='01'?'Factura':p[1]==='03'?'Boleta':'Comprobante',comp:(p[2]+'-'+p[3]).toUpperCase(),total,fecha:fechaISO(p[6])};
+}
+function fechaISO(s){
+  let m=String(s||'').match(/(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return valida(m[1],m[2],m[3]);
+  m=String(s||'').match(/\b(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})\b/);if(m)return valida(m[3].length===2?'20'+m[3]:m[3],m[2],m[1]);
+  return null;
+}
+function valida(y,mo,d){y=+y;mo=+mo;d=+d;if(y<2000||y>2100||mo<1||mo>12||d<1||d>31)return null;return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+const aNum=s=>{s=String(s).replace(/\s/g,'');if(/,\d{2}$/.test(s))s=s.replace(/\./g,'').replace(',','.');else s=s.replace(/,/g,'');return parseFloat(s)};
+const RUIDO=/sub\s*-?\s*total|gravad|exonerad|inafect|i\.?\s*g\.?\s*v|igv|isc|vuelto|cambio|efectivo|recibido|pag[oó]\s+con|descuento|redondeo|visa|master|tarjeta|ruc|dni|cajer|fecha|hora|ticket|boleta|factura|serie|op\.|opera|son:|letras|icbper|percep/i;
+function leerTexto(t){
+  const L=String(t).split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(x=>x.length>1);
+  const money=/(\d{1,3}(?:[.,]\d{3})*[.,]\d{2}|\d+[.,]\d{2})\s*$/;
+  const tot=[];let iTot=L.length;
+  L.forEach((l,i)=>{if(/total/i.test(l)&&!/sub\s*-?\s*total/i.test(l)){const m=l.match(/(\d[\d.,\s]*[.,]\d{2})\s*$/);if(m){const v=aNum(m[1]);if(v>0){tot.push(v);iTot=Math.min(iTot,i)}}}});
+  const todos=L.map(l=>l.match(money)).filter(Boolean).map(m=>aNum(m[1])).filter(v=>v>0&&v<1e6);
+  const total=tot.length?Math.max(...tot):todos.length?Math.max(...todos):null;
+  const fecha=fechaISO(L.find(l=>/fecha|emisi/i.test(l)&&fechaISO(l))||L.find(l=>fechaISO(l))||'');
+  const comercio=L.slice(0,6).find(l=>(l.match(/[a-záéíóúñ]/gi)||[]).length>=4&&!/ruc|boleta|factura|ticket|electr|direcc|av\.|jr\.|calle|telf|www|@/i.test(l))||'';
+  const ruc=(String(t).match(/R\.?\s*U\.?\s*C\.?[^\d]{0,6}(\d{11})/i)||[])[1]||null;
+  const cm=String(t).match(/\b([BF][A-Z0-9]{3})\s*[-–]\s*0*(\d{1,8})\b/i);
+  const usd=/US\s?\$|\bUSD\b|D[OÓ]LARES/i.test(t);
+  const items=[];
+  for(const l of L.slice(0,iTot)){
+    if(RUIDO.test(l))continue;const m=l.match(money);if(!m)continue;
+    const v=aNum(m[1]);if(!(v>0)||(total&&v>total))continue;
+    const n=l.slice(0,m.index).replace(/(\d+[.,]\d{2}\s*)+$/,'').replace(/^\d+([.,]\d+)?\s*(x|und|un|kg)?\s*/i,'').replace(/[^\wáéíóúñÁÉÍÓÚÑ .%/-]/g,'').trim();
+    if((n.match(/[a-záéíóúñ]/gi)||[]).length<3)continue;
+    items.push({n:n.slice(0,40),v});if(items.length>=30)break;
+  }
+  return{total,fecha,comercio:comercio.slice(0,50),ruc,comp:cm?(cm[1]+'-'+cm[2]).toUpperCase():null,moneda:usd?'USD':'PEN',items};
+}
+function progreso(t,p){const a=$('#scanProg'),b=$('#scanBar');if(a)a.textContent=t;if(b&&p!=null)b.style.width=Math.round(5+p*95)+'%'}
+async function escanear(file){
+  dialogo(`<h2>Leyendo el comprobante…</h2><p class="mute" id="scanProg">Preparando la foto…</p><div class="bar"><i id="scanBar" style="width:5%"></i></div><p class="mute" style="font-size:14px">La primera vez tarda más porque descarga el lector de texto (unos 5 MB).</p><div class="acc"><button id="dlgCerrar">Cancelar</button></div>`);
+  let c;try{c=await lienzo(file,2000)}catch{dialogo(`<h2>No se pudo abrir la foto</h2><p>Prueba con otra imagen (JPG o PNG).</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>`);return}
+  const foto=(await lienzo(file,500)).toDataURL('image/jpeg',.7);escaneoLienzo=c;
+  let qr=null,tx=null,fallo='';
+  try{progreso('Buscando el código QR…',0.05);await cargarJs(OCR.jsqr);qr=leerQR(c)}catch{}
+  if($('#dlg').hidden)return;
+  try{
+    progreso(qr?'QR leído. Leyendo el nombre del comercio y los productos…':'Leyendo el texto de la boleta…',0.1);
+    await cargarJs(OCR.lib);
+    if(!ocrWorker){ocrWorker=Tesseract.createWorker('spa',1,{workerPath:OCR.workerPath,corePath:OCR.corePath,langPath:OCR.langPath,logger:m=>{if(m.status==='recognizing text')progreso('Leyendo el texto… '+Math.round(m.progress*100)+'%',0.35+m.progress*0.6);else if(m.progress!=null)progreso('Preparando el lector…',0.1+m.progress*0.25)}})}
+    const w=await ocrWorker;const r=await w.recognize(c);tx=leerTexto(r.data.text);
+  }catch(e){ocrWorker=null;fallo=e?.message==='sin-red'||!navigator.onLine?'Sin internet no se puede leer el texto de la foto.':'No se pudo leer el texto de la foto.'}
+  if($('#dlg').hidden)return;
+  if(!qr&&!tx){dialogo(`<h2>No pudimos leer el comprobante</h2><p>${esc(fallo)} Puedes anotar el gasto a mano en el formulario.</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>`);return}
+  mostrarEscaneo({foto,qr,tx:tx||{items:[]},fallo});
+}
+let escaneo=null,escaneoLienzo=null;
+function mostrarEscaneo({foto,qr,tx,fallo}){
+  const total=qr?.total??tx.total,fecha=qr?.fecha||tx.fecha||hoy(),comp=qr?.comp||tx.comp||'',ruc=qr?.ruc||tx.ruc||'';
+  const nombre=tx.comercio||(ruc?'RUC '+ruc:'');
+  const mon=vista==='PEN'?'PEN':tx.moneda;
+  escaneo={comp,mon,items:tx.items};
+  const repetido=comp&&movs.some(m=>m.comp===comp);
+  const cs=[...cats].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  const opts=`<option value="">Elige una categoría</option>${cs.map(c=>`<option>${esc(c.nombre)}</option>`).join('')}<option value="__nueva">+ Nueva categoría…</option>`;
+  const origen=qr?`${qr.tipo} electrónica${comp?' '+esc(comp):''} · total y fecha leídos del código QR`:'Boleta leída de la foto: revisa el monto antes de guardar';
+  dialogo(`<h2>¿En qué categoría va este gasto?</h2>
+  <div class="scanTop"><img src="${foto}" alt="Foto del comprobante"><div><p class="mute" style="margin:0 0 6px">${origen}</p>${repetido?`<p style="color:var(--rose);margin:0 0 6px">Ya registraste un comprobante ${esc(comp)}. Si es el mismo, no lo guardes otra vez.</p>`:''}${fallo?`<p class="mute" style="margin:0">${esc(fallo)}</p>`:''}</div></div>
+  <div class="row"><label>Total (${mon==='USD'?'US$':'S/'})<input id="sTotal" type="number" inputmode="decimal" step="0.01" min="0" value="${total?total.toFixed(2):''}"></label><label>Fecha<input id="sFecha" type="date" value="${esc(fecha)}"></label></div>
+  <label style="margin-bottom:10px">Comercio / descripción<input id="sDesc" type="text" maxlength="80" value="${esc(nombre)}"></label>
+  <div class="row"><label>Categoría<select id="sCat">${opts}</select></label><label id="sNuevaW" hidden>Nombre de la categoría<input id="sNueva" type="text" maxlength="30"></label></div>
+  <div style="margin-bottom:10px"><span class="mute" style="font-size:14px">¿Cómo pagaste?</span><div class="seg" role="group" aria-label="Método de pago"><button type="button" data-sp="efectivo" aria-pressed="${pago==='efectivo'}">Efectivo</button><button type="button" data-sp="tarjeta" aria-pressed="${pago==='tarjeta'}">Tarjeta de crédito</button></div></div>
+  ${tx.items.length?`<label class="chk"><input type="checkbox" id="sSep"> Separar por productos (${tx.items.length} encontrados)</label>
+  <div id="sItems" hidden><p class="mute" style="font-size:14px;margin:6px 0">Revisa cada producto y elige su categoría. Lo que no cuadre con el total va a la categoría de arriba.</p>${tx.items.map((it,i)=>`<div class="it"><input type="text" data-in="${i}" value="${esc(it.n)}" aria-label="Producto"><input type="number" step="0.01" min="0" data-ia="${i}" value="${it.v.toFixed(2)}" aria-label="Monto"><select data-ic="${i}" aria-label="Categoría del producto"><option value="">Igual que arriba</option>${cs.map(c=>`<option>${esc(c.nombre)}</option>`).join('')}</select></div>`).join('')}<p class="mute" id="sSuma" style="font-size:14px"></p></div>`:''}
+  <label class="chk"><input type="checkbox" id="sFoto" ${lsGet('fin-guardar-foto')==='0'?'':'checked'}> Guardar la foto del comprobante en mi Drive</label>
+  <p id="sErr" style="color:var(--rose);min-height:1.5em;margin:6px 0"></p>
+  <div class="acc"><button class="pri" id="scanOk">Guardar gasto</button><button id="dlgCerrar">Cancelar</button></div>`);
+  $('#sCat').focus();
+}
+function sumaItems(){
+  let s=0;document.querySelectorAll('#sItems [data-ia]').forEach(i=>{const v=parseFloat(i.value);if(v>0)s+=v});
+  const t=parseFloat($('#sTotal').value)||0,el=$('#sSuma');if(el)el.textContent='Productos: '+num(s)+' de '+num(t)+(t-s>0.009?' · el resto ('+num(t-s)+') va a la categoría de arriba':t-s<-0.009?' · suman más que el total, corrige algún monto':'');
+  return s;
+}
+async function guardarEscaneo(){
+  const err=t=>{$('#sErr').textContent=t};
+  const total=parseFloat($('#sTotal').value);if(!(total>0))return err('Escribe el total del comprobante.');
+  let cat=$('#sCat').value;
+  if(cat==='__nueva'){const n=$('#sNueva').value.trim();if(!n)return err('Escribe el nombre de la nueva categoría.');const ex=cats.find(c=>c.nombre.toLowerCase()===n.toLowerCase());if(ex)cat=ex.nombre;else{const usados=cats.map(colorDe);guardar('cats',uid(),{nombre:n,color:COLORES.find(x=>!usados.includes(x))||COLORES[cats.length%COLORES.length]});cat=n}}
+  if(!cat&&cats.length)return err('Elige una categoría.');
+  const fecha=$('#sFecha').value||hoy(),desc=$('#sDesc').value.trim()||'Compra',pg=$('#dlgBody [data-sp][aria-pressed=true]')?.dataset.sp||'efectivo';
+  if(!(vista==='PEN')&&escaneo.mon==='PEN'&&!(parseFloat($('#gTc').value)>0))return err('Pon el tipo de cambio en el formulario de gasto.');
+  const partes={};
+  if($('#sSep')?.checked){
+    const s=sumaItems();if(s-total>0.009)return err('Los productos suman más que el total. Corrige los montos.');
+    document.querySelectorAll('#sItems [data-ia]').forEach(i=>{const v=parseFloat(i.value);if(!(v>0))return;const c=document.querySelector(`#sItems [data-ic="${i.dataset.ia}"]`).value||cat;(partes[c]??={v:0,n:[]}).v+=v;partes[c].n.push(document.querySelector(`#sItems [data-in="${i.dataset.ia}"]`).value.trim())});
+    if(total-s>0.009)(partes[cat]??={v:0,n:[]}).v+=total-s;
+  }else partes[cat]={v:total,n:[]};
+  const varias=Object.keys(partes).length>1;
+  let foto=null;const qf=$('#sFoto')?.checked;lsSet('fin-guardar-foto',qf?'1':'0');
+  if(qf&&escaneoLienzo){try{
+    const c=escaneoLienzo,k=Math.min(1,1600/Math.max(c.width,c.height)),cv=document.createElement('canvas');cv.width=Math.round(c.width*k);cv.height=Math.round(c.height*k);cv.getContext('2d').drawImage(c,0,0,cv.width,cv.height);
+    const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',0.75));
+    const nombre=(fecha+' '+desc+(escaneo.comp?' '+escaneo.comp:'')).replace(/[\\/:*?"<>|]/g,'').slice(0,90)+'.jpg';
+    const l=uid();await idb.set(l,{blob,nombre});foto={l,nombre};
+  }catch{err('No se pudo guardar la foto en este dispositivo. Desmarca la opción para guardar solo el gasto.');return}}
+  for(const [c,p] of Object.entries(partes))crearGasto({monto:Math.round(p.v*100)/100,moneda:escaneo.mon,cat:c,fecha,pago:pg,comp:escaneo.comp||undefined,foto:foto||undefined,desc:(desc+(varias&&p.n.length?' · '+p.n.slice(0,3).join(', '):'')).slice(0,80)});
+  mes=fecha.slice(0,7);escaneoLienzo=null;cerrarDlg();render();estadoSync();
+  toast(varias?'Comprobante guardado en '+Object.keys(partes).length+' categorías':'Gasto de '+(escaneo.mon==='USD'?usd(total):sol(total))+' guardado',null);
+}
+
+/* ---------- fotos de comprobantes: un JPG por foto en una carpeta de Drive ---------- */
+const CARPETA='Mis finanzas - comprobantes';
+const idb=(()=>{let p;const abrir=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open('mis-finanzas',1);r.onupgradeneeded=()=>r.result.createObjectStore('fotos');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const tx=async(m,f)=>{const d=await abrir();return new Promise((ok,no)=>{const t=d.transaction('fotos',m),q=f(t.objectStore('fotos'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>no(t.error)})};
+  return{get:k=>tx('readonly',s=>s.get(k)),set:(k,v)=>tx('readwrite',s=>s.put(v,k))}})();
+let carpetaId=lsGet('fin-drive-carpeta');
+async function carpeta(){
+  if(carpetaId)return carpetaId;
+  const q=encodeURIComponent(`trashed=false and mimeType='application/vnd.google-apps.folder' and name='${CARPETA}'`);
+  const f=(await (await api(`https://www.googleapis.com/drive/v3/files?q=${q}&spaces=drive&fields=files(id)`)).json()).files?.[0];
+  if(f)carpetaId=f.id;
+  else carpetaId=(await (await api('https://www.googleapis.com/drive/v3/files?fields=id',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:CARPETA,mimeType:'application/vnd.google-apps.folder'})})).json()).id;
+  lsSet('fin-drive-carpeta',carpetaId);return carpetaId;
+}
+const fotosPendientes=()=>{const s=new Set();for(const m of Object.values(D.movs))if(m.foto?.l&&!m.foto.id)s.add(m.foto.l);return s};
+async function subirFotos(){
+  let hubo=false;
+  for(const l of fotosPendientes()){
+    const rec=await idb.get(l).catch(()=>null);if(!rec?.blob)continue;
+    const fd=new FormData();
+    fd.append('metadata',new Blob([JSON.stringify({name:rec.nombre||l+'.jpg',mimeType:'image/jpeg',parents:[await carpeta()]})],{type:'application/json'}));
+    fd.append('file',rec.blob,rec.nombre||l+'.jpg');
+    let r;try{r=await api('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',body:fd})}
+    catch(e){if(e.status===404){carpetaId=null;lsSet('fin-drive-carpeta',null)}throw e}
+    const fid=(await r.json()).id,t=Date.now();
+    for(const [id,m] of Object.entries(D.movs))if(m.foto?.l===l)D.movs[id]={...m,foto:{...m.foto,id:fid},mod:t};
+    hubo=true;
+  }
+  return hubo;
+}
+const urls=new Map();
+async function urlFoto(f){
+  const k=f.id||f.l;if(urls.has(k))return urls.get(k);
+  let blob=null;
+  if(f.l){const rec=await idb.get(f.l).catch(()=>null);blob=rec?.blob||null}
+  if(!blob&&f.id&&token){try{blob=await (await api(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(f.id)}?alt=media`)).blob()}catch{}}
+  if(!blob)return null;const u=URL.createObjectURL(blob);urls.set(k,u);return u;
+}
+function grupoFotos(){
+  const g=new Map();
+  for(const m of movs){if(!m.foto||(!m.foto.id&&!m.foto.l))continue;const k=m.foto.id||m.foto.l;const x=g.get(k)||{k,foto:m.foto,fecha:m.fecha,desc:(m.desc||'').split(' · ')[0],comp:m.comp,total:0,cats:new Set(),ids:[]};
+    if(m.foto.id)x.foto=m.foto;x.total+=V(m);x.cats.add(m.cat||'Sin categoría');x.ids.push(m.id);g.set(k,x)}
+  return[...g.values()].sort((a,b)=>b.fecha.localeCompare(a.fecha));
+}
+let filtroFotos='mes';
+function verGaleria(){
+  const todas=grupoFotos(),lista=filtroFotos==='mes'?todas.filter(x=>x.fecha.startsWith(mes)):todas;
+  let ult='';
+  dialogo(`<div class="ghead"><h2>Fotos de comprobantes</h2><div class="seg" role="group" aria-label="Qué fotos ver" style="margin:0"><button type="button" data-ff="mes" aria-pressed="${filtroFotos==='mes'}">${esc(mesTxt(mes))}</button><button type="button" data-ff="todas" aria-pressed="${filtroFotos==='todas'}">Todas (${todas.length})</button></div></div>
+  ${lista.length?`<div class="gal">${lista.map(x=>{const mk=x.fecha.slice(0,7),h=filtroFotos==='todas'&&mk!==ult?`<h3>${esc(mesTxt(mk))}</h3>`:'';ult=mk;
+    return h+`<button class="foto" data-vf="${esc(x.k)}"><span class="im" data-k="${esc(x.k)}"></span><b>${M(x.total)}</b><span>${esc(x.desc||'Comprobante')}</span><small>${esc(x.fecha.slice(8)+'/'+x.fecha.slice(5,7))} · ${esc([...x.cats].join(', '))}${x.foto.id?'':' · por subir'}</small></button>`}).join('')}</div>`
+  :`<p class="mute">${todas.length?'No hay fotos guardadas en '+esc(mesTxt(mes))+'. Toca "Todas" para ver las de otros meses.':'Todavía no guardaste ninguna foto. Al escanear una boleta, marca "Guardar la foto del comprobante".'}</p>`}
+  <div class="acc"><button id="dlgCerrar">Cerrar</button></div>`);
+  cargarMiniaturas();
+}
+async function cargarMiniaturas(){
+  const els=[...document.querySelectorAll('#dlgBody .im[data-k]')],g=new Map(grupoFotos().map(x=>[x.k,x]));
+  const uno=async el=>{const x=g.get(el.dataset.k);if(!x)return;const u=await urlFoto(x.foto);if(!el.isConnected)return;
+    if(u){const i=new Image();i.alt='';i.src=u;el.append(i)}else el.textContent=token?'No disponible':'Conecta Drive para verla'};
+  for(let i=0;i<els.length;i+=4)await Promise.all(els.slice(i,i+4).map(uno));
+}
+async function verFoto(k){
+  const x=grupoFotos().find(y=>y.k===k);if(!x)return;
+  dialogo(`<h2>${esc(x.desc||'Comprobante')}</h2><p class="mute" style="margin:0 0 10px">${esc(x.fecha.slice(8)+'/'+x.fecha.slice(5,7)+'/'+x.fecha.slice(0,4))} · ${M(x.total)} · ${esc([...x.cats].join(', '))}${x.comp?' · '+esc(x.comp):''}</p>
+  <div class="grande" id="fGrande">Cargando la foto…</div>
+  <div class="acc"><button class="pri" id="volverGal">Ver todas las fotos</button>${x.foto.id?`<a class="btnlink" href="https://drive.google.com/file/d/${encodeURIComponent(x.foto.id)}/view" target="_blank" rel="noopener">Abrir en Google Drive</a>`:'<span class="mute">Se sube a Drive al sincronizar.</span>'}<button id="dlgCerrar">Cerrar</button></div>`);
+  const u=await urlFoto(x.foto),el=$('#fGrande');if(!el)return;
+  if(u){el.textContent='';const i=new Image();i.alt='Foto del comprobante';i.src=u;el.append(i)}else el.textContent=token?'No se pudo cargar la foto.':'Conecta tu Google Drive para ver esta foto.';
+}
+
+/* ---------- eventos de Drive ---------- */
+$('#bFotos').onclick=verGaleria;
+$('#scan').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)escanear(f)};
+$('#dlg').addEventListener('change',e=>{if(e.target.id==='sCat'){$('#sNuevaW').hidden=e.target.value!=='__nueva';$('#sErr').textContent=''}if(e.target.id==='sSep'){$('#sItems').hidden=!e.target.checked;sumaItems()}});
+$('#dlg').addEventListener('input',e=>{if(e.target.matches('#sItems [data-ia],#sTotal'))sumaItems()});
+$('#loginBtn').onclick=()=>conectar(false);
+$('#sync').onclick=()=>token?sync():conectar(true);
+$('#bDrive').onclick=abrirPicker;
+$('#bDrive').hidden=!(CFG.apiKey&&CFG.appId);
+$('#bExp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...D,actualizado:new Date().toISOString()},null,1)],{type:'application/json'}));a.download='mis-finanzas-copia-'+hoy()+'.json';document.body.append(a);a.click();a.remove();$('#bMsg').textContent='Copia descargada.'};
+$('#bImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!o?.movs)throw 0;confirmarImport(o,'Archivo "'+f.name+'"')}catch{dialogo(`<h2>Ese archivo no sirve</h2><p>No es un archivo ni un respaldo de Mis finanzas.</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>`)}};
+$('#bSalir').onclick=()=>dialogo(`<h2>¿Cerrar sesión en este dispositivo?</h2><p>Tus datos siguen en tu Google Drive. En este dispositivo se borra la copia local${token?'':', incluido lo que no se haya subido todavía'}.</p><div class="acc"><button class="pri" id="dlgSalir">Cerrar sesión</button><button id="dlgCerrar">Cancelar</button></div>`);
+$('#dlg').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b){if(e.target.id==='dlg')cerrarDlg();return}
+  if(b.id==='dlgCerrar'){cerrarDlg();return}
+  if(b.id==='scanOk'){guardarEscaneo();return}
+  if(b.id==='volverGal'){verGaleria();return}
+  if(b.dataset.ff){filtroFotos=b.dataset.ff;verGaleria();return}
+  if(b.dataset.vf){verFoto(b.dataset.vf);return}
+  if(b.dataset.sp){b.parentElement.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));return}
+  if(b.id==='dlgSalir'){try{if(token)google.accounts.oauth2.revoke(token,()=>{})}catch{}for(const k of[K,'fin-cuenta','fin-drive-file','fin-ignorados','fin-drive-carpeta'])lsSet(k,null);try{indexedDB.deleteDatabase('mis-finanzas')}catch{}location.reload();return}
+  if(b.dataset.unir!=null){const x=pendientes[+b.dataset.unir];if(!x)return;aplicar(x.a);if(x.f)ignorar([x.f.id]);b.closest('li')?.remove();const n=Object.keys(x.a.nuevos).length;toast(pl(n,'movimiento traído','movimientos traídos'),null);$('#toastBtn').hidden=true;if(!$('#dlgBody [data-unir]'))cerrarDlg()}
+  if(b.dataset.ign!=null){const x=pendientes[+b.dataset.ign];if(x?.f)ignorar([x.f.id]);b.closest('li')?.remove();if(!$('#dlgBody [data-unir]'))cerrarDlg()}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)cerrarDlg()});
+/* si el permiso de Google venció, se pide de nuevo al agregar algo (sin molestar) */
+for(const f of['#fIngreso','#fGasto','#fCat'])$(f).addEventListener('submit',()=>{if(hayCuenta()&&!token&&navigator.onLine)conectar(true)},true);
+addEventListener('online',()=>{estadoSync();if(token)programarSync()});
+setInterval(()=>{if(token&&Date.now()>tokenExp){token=null;estadoSync()}},60000);
+
+/* ---------- arranque ---------- */
+store.sub('movs',d=>{movs=d.filter(m=>m.fecha&&(typeof m.usd==='number'||m.moneda==='PEN'));render()});
+store.sub('cats',d=>{cats=d.filter(c=>c.nombre);catsListas=true;render()});
+if(!hayCuenta()){$('#login').hidden=false;if(!CFG.clientId)loginMsg('Esta copia de la app todavía no está configurada: falta el archivo config.js con tu "Client ID" de Google (mira la guía).')}
+estadoSync();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+
+</body>
+</html>
