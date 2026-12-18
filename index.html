@@ -128,7 +128,7 @@ label input,label select{margin-top:4px}
   </form>
 
   <form class="panel" id="fGasto">
-    <div class="ghead"><h2>Gasto</h2><label class="scanbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Escanear boleta o factura<input id="scan" type="file" accept="image/*" capture="environment"></label></div>
+    <div class="ghead"><h2>Gasto</h2><div class="gbtns"><button type="button" class="vozbtn" id="bVoz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Anotar con la voz</button><label class="scanbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2M7 12h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>Escanear boleta o factura<input id="scan" type="file" accept="image/*" capture="environment"></label></div></div>
     <div class="row">
       <label>Monto<input id="gMonto" type="number" inputmode="decimal" step="0.01" min="0" required placeholder="0.00"></label>
       <div class="solo-usd"><span style="font-size:14px;color:var(--mute)">Moneda</span><div class="seg" role="group" aria-label="Moneda del gasto"><button type="button" id="mPEN" aria-pressed="true">Soles</button><button type="button" id="mUSD" aria-pressed="false">Dólares</button></div></div>
@@ -280,6 +280,14 @@ label input,label select{margin-top:4px}
 .arch li{display:flex;flex-direction:column;gap:2px;padding:12px 0;border-top:1px solid var(--line)}
 .ghead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}.ghead h2{margin:0}
 .scanbtn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;background:var(--dusk);color:#fff;font-weight:600;font-size:15px;cursor:pointer;position:relative}
+.gbtns{display:flex;flex-wrap:wrap;gap:8px}
+.vozbtn{display:inline-flex;align-items:center;gap:8px;background:var(--line);font-weight:600;font-size:15px}.vozbtn svg{width:20px;height:20px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:12;width:60px;height:60px;border-radius:50%;background:var(--rose);color:#1a0f1f;display:none;place-items:center;box-shadow:0 8px 24px #000a;padding:0}
+.fab svg{width:28px;height:28px}
+@media(max-width:760px){.fab{display:grid}}
+.vozbar{display:flex;gap:10px;align-items:center}.vozbar input{flex:1}
+.mic{width:56px;height:56px;border-radius:50%;background:var(--rose);color:#1a0f1f;display:grid;place-items:center;padding:0;flex:none}.mic svg{width:26px;height:26px}
+.mic.on{animation:lat 1s infinite}@keyframes lat{50%{box-shadow:0 0 0 10px #ff8fa333}}
 .scanbtn svg{width:20px;height:20px}.scanbtn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
 .scanbtn:focus-within{outline:2px solid var(--rose);outline-offset:2px}
 .scanTop{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}.scanTop img{width:84px;max-height:120px;object-fit:cover;border-radius:8px;flex:none}
@@ -307,6 +315,7 @@ label input,label select{margin-top:4px}
 </div></div>
 <div id="dlg" class="capa" hidden role="dialog" aria-modal="true"><div class="caja" id="dlgBody"></div></div>
 
+<button type="button" class="fab" id="fabVoz" aria-label="Anotar con la voz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 <div id="toast" hidden role="status"><span id="toastTxt"></span><button id="toastBtn">Deshacer</button></div>
 
 </main>
@@ -890,7 +899,110 @@ async function verFoto(k){
   if(u){el.textContent='';const i=new Image();i.alt='Foto del comprobante';i.src=u;el.append(i)}else el.textContent=token?'No se pudo cargar la foto.':'Conecta tu Google Drive para ver esta foto.';
 }
 
+/* ---------- anotar con la voz ---------- */
+const sinTilde=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+const UNI={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiun:21,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,doscientas:200,trescientos:300,trescientas:300,cuatrocientos:400,quinientos:500,quinientas:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
+function palabrasANumero(s){
+  let total=0,actual=0,hubo=false;
+  for(const w of s.split(/\s+/)){
+    if(w==='y'&&hubo)continue;
+    if(w in UNI){actual+=UNI[w];hubo=true}
+    else if(w==='mil'){actual=(actual||1)*1000;total+=actual;actual=0;hubo=true}
+    else if(hubo)break;
+  }
+  return hubo?total+actual:null;
+}
+const CLAVES=[
+  ['Comida',/menu|almuerzo|desayuno|cena|comida|mercado|super|bodega|restaurante|pollo|pizza|hamburguesa|chifa|cevich|pan\b|fruta|snack|cafe|tambo|oxxo|plaza vea|tottus|wong|metro\b/],
+  ['Transporte',/taxi|uber|didi|cabify|indrive|bus\b|combi|micro|pasaje|gasolina|grifo|metropolitano|tren|peaje|estacionamiento|cochera/],
+  ['Servicios',/\bluz\b|agua|internet|telefono|celular|recarga|\bgas\b|recibo|cable|plan movil/],
+  ['Suscripciones',/netflix|spotify|youtube|disney|prime|hbo|\bmax\b|suscripcion|icloud|google one|chatgpt|claude/],
+  ['Salud',/farmacia|medicina|doctor|clinica|pastilla|inkafarma|mifarma|dentista|consulta|analisis/],
+  ['Ocio',/cine|salida|juego|robux|roblox|steam|cerveza|fiesta|discoteca|concierto|entrada|play\b|xbox/],
+  ['Ropa',/ropa|zapatilla|zapato|polo\b|pantalon|casaca|camisa|vestido/],
+  ['Vivienda',/alquiler|renta|departamento|cuarto|mantenimiento|hipoteca/],
+];
+function entenderFrase(t){
+  const s=sinTilde(t).replace(/s\/\s*/g,'soles ').replace(/\$\s*/g,'dolares ');
+  const r={tipo:/\b(recibi|me pagaron|cobre|ingreso|sueldo|me depositaron|gane|me transfirieron|me yapearon|me plinearon)\b/.test(s)?'ing':'gas'};
+  r.moneda=/\b(dolar|dolares|usd|verdes)\b/.test(s)?'USD':/\b(sol|soles|lucas|luca)\b/.test(s)?'PEN':null;
+  let m=s.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:soles?|dolares?|lucas?)?\s*(?:con|y)\s*(\d{1,2})\s*(?:centimos|centavos|cts)?\b/);
+  if(m&&!/[.,]/.test(m[1])&&/centimo|centavo|con/.test(m[0]))r.monto=parseFloat(m[1])+parseInt(m[2],10)/100;
+  else{m=s.match(/(\d{1,3}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2}))?/);if(m)r.monto=parseFloat(m[1].replace(/[.,]/g,'')+(m[2]?'.'+m[2]:''))}
+  if(r.monto==null){const w=palabrasANumero(s.replace(/[^a-z\s]/g,' ').split(/\s+/).filter(x=>x in UNI||x==='mil'||x==='y').join(' '));if(w)r.monto=w}
+  r.pago=/tarjeta|credito|visa|mastercard/.test(s)?'tarjeta':/efectivo|cash|en mano/.test(s)?'efectivo':null;
+  r.fecha=/\banteayer\b/.test(s)?desplazar(-2):/\bayer\b/.test(s)?desplazar(-1):hoy();
+  r.cat='';
+  const porNombre=[...cats].sort((a,b)=>b.nombre.length-a.nombre.length).find(c=>new RegExp('\\b'+sinTilde(c.nombre).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(s));
+  if(porNombre)r.cat=porNombre.nombre;
+  else for(const [n,re] of CLAVES)if(re.test(s)){const c=cats.find(x=>sinTilde(x.nombre)===sinTilde(n));if(c){r.cat=c.nombre;break}}
+  r.desc=String(t).trim().replace(/^\s*(gast[eé]|pagu[eé]|compr[eé]|recib[ií]|me pagaron|ayer|anteayer|hoy)\s+/i,'').replace(/^\s*(gast[eé]|pagu[eé]|compr[eé])\s+/i,'').slice(0,80);
+  r.desc=r.desc.charAt(0).toUpperCase()+r.desc.slice(1);
+  return r;
+}
+function desplazar(d){const x=new Date();x.setDate(x.getDate()+d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
+const Rec=self.SpeechRecognition||self.webkitSpeechRecognition;
+let rec=null,escuchando=false,vozTipo='gas',vozPago=pago,vozMon='PEN';
+function abrirVoz(){
+  vozTipo='gas';vozPago=pago;vozMon='PEN';
+  const cs=[...cats].sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
+  dialogo(`<h2>Anotar con la voz</h2>
+  <p class="mute" style="margin:0 0 12px">${Rec?'Toca el micrófono y di algo como <b>"gasté 25 soles en taxi con tarjeta"</b> o <b>"me pagaron 800 dólares de sueldo"</b>.':'Este navegador no deja usar el micrófono aquí. Escribe la frase o usa el micrófono de tu teclado (en el celular, el ícono de micrófono del teclado).'}</p>
+  <div class="vozbar">${Rec?`<button type="button" id="vMic" class="mic" aria-label="Hablar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>`:''}<input id="vTexto" type="text" placeholder="gasté 25 soles en taxi" aria-label="Frase del gasto o ingreso"></div>
+  <p class="mute" id="vEstado" style="min-height:1.4em;margin:6px 0 10px;font-size:14px"></p>
+  <div class="seg" role="group" aria-label="Tipo" style="margin-bottom:10px"><button type="button" data-vt="gas" aria-pressed="true">Gasto</button><button type="button" data-vt="ing" aria-pressed="false">Ingreso</button></div>
+  <div class="row"><label>Monto<input id="vMonto" type="number" inputmode="decimal" step="0.01" min="0"></label>${vista==='PEN'?'':`<div><span class="mute" style="font-size:14px">Moneda</span><div class="seg" role="group" aria-label="Moneda"><button type="button" data-vm="PEN" aria-pressed="true">Soles</button><button type="button" data-vm="USD" aria-pressed="false">Dólares</button></div></div>`}<label>Fecha<input id="vFecha" type="date" value="${hoy()}"></label></div>
+  <div id="vSoloGasto"><div class="row"><label>Categoría<select id="vCat"><option value="">Elige una categoría</option>${cs.map(c=>`<option>${esc(c.nombre)}</option>`).join('')}</select></label>
+  <div><span class="mute" style="font-size:14px">¿Cómo pagaste?</span><div class="seg" role="group" aria-label="Método de pago"><button type="button" data-vp="efectivo" aria-pressed="${vozPago==='efectivo'}">Efectivo</button><button type="button" data-vp="tarjeta" aria-pressed="${vozPago==='tarjeta'}">Tarjeta</button></div></div></div></div>
+  <label style="margin-bottom:6px">Descripción<input id="vDesc" type="text" maxlength="80"></label>
+  <p id="vErr" style="color:var(--rose);min-height:1.4em;margin:6px 0"></p>
+  <div class="acc"><button class="pri" id="vOk">Guardar</button><button id="dlgCerrar">Cancelar</button></div>`);
+  $('#vTexto').focus();
+  if(Rec)escuchar();
+}
+function marcar(attr,val){document.querySelectorAll(`#dlgBody [${attr}]`).forEach(b=>b.setAttribute('aria-pressed',b.getAttribute(attr)===val))}
+function aplicarFrase(t){
+  const r=entenderFrase(t);
+  vozTipo=r.tipo;marcar('data-vt',r.tipo);$('#vSoloGasto').hidden=r.tipo!=='gas';
+  $('#vMonto').value=r.monto!=null?r.monto.toFixed(2):'';
+  if(vista!=='PEN'){vozMon=r.moneda||'PEN';marcar('data-vm',vozMon)}
+  vozPago=r.pago||pago;marcar('data-vp',vozPago);
+  $('#vCat').value=r.cat||'';
+  $('#vFecha').value=r.fecha;$('#vDesc').value=r.desc;
+  $('#vErr').textContent='';
+}
+function escuchar(){
+  if(!Rec)return;
+  if(escuchando){try{rec.stop()}catch{}return}
+  rec=new Rec();rec.lang='es-PE';rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onstart=()=>{escuchando=true;$('#vMic')?.classList.add('on');$('#vEstado')&&($('#vEstado').textContent='Escuchando… habla ahora.')};
+  rec.onresult=e=>{let t='';for(const x of e.results)t+=x[0].transcript;if($('#vTexto')){$('#vTexto').value=t;aplicarFrase(t)}};
+  rec.onerror=e=>{const el=$('#vEstado');if(el)el.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'No hay permiso para el micrófono. Actívalo en el candado de la barra de direcciones, o escribe la frase.':e.error==='no-speech'?'No te escuché. Toca el micrófono y vuelve a intentar.':e.error==='network'?'El dictado necesita internet. Escribe la frase.':'No se pudo usar el micrófono. Escribe la frase.'};
+  rec.onend=()=>{escuchando=false;$('#vMic')?.classList.remove('on');const el=$('#vEstado');if(el&&/Escuchando/.test(el.textContent))el.textContent=$('#vTexto')?.value?'Revisa los datos y toca Guardar.':'No te escuché. Toca el micrófono y vuelve a intentar.'};
+  try{rec.start()}catch{}
+}
+function crearIngreso(d){
+  const ss=vista==='PEN',mon=ss?'PEN':d.moneda,o={tipo:'ing',monto:d.monto,moneda:mon,usd:d.monto,fecha:d.fecha,desc:d.desc,creado:new Date().toISOString()};
+  if(mon==='PEN'){if(ss)o.usd=null;else{const tc=parseFloat($('#gTc').value);if(!(tc>0))return false;o.tc=tc;o.usd=Math.round(d.monto/tc*100)/100}}
+  guardar('movs',uid(),o);return true;
+}
+function guardarVoz(){
+  const err=t=>{$('#vErr').textContent=t};
+  const monto=parseFloat($('#vMonto').value);if(!(monto>0))return err('Falta el monto.');
+  const fecha=$('#vFecha').value||hoy(),desc=$('#vDesc').value.trim()||(vozTipo==='ing'?'Ingreso':'Gasto');
+  let ok;
+  if(vozTipo==='ing')ok=crearIngreso({monto,moneda:vozMon,fecha,desc});
+  else{const cat=$('#vCat').value;if(!cat&&cats.length)return err('Elige una categoría.');ok=crearGasto({monto,moneda:vozMon,fecha,pago:vozPago,cat,desc})}
+  if(!ok)return err('Pon el tipo de cambio en el formulario de gasto.');
+  try{rec?.abort()}catch{}
+  mes=fecha.slice(0,7);cerrarDlg();render();
+  toast((vozTipo==='ing'?'Ingreso':'Gasto')+' de '+(vista==='PEN'||vozMon==='PEN'?sol(monto):usd(monto))+' guardado',null);
+}
+
 /* ---------- eventos de Drive ---------- */
+$('#bVoz').onclick=abrirVoz;$('#fabVoz').onclick=abrirVoz;
+$('#dlg').addEventListener('input',e=>{if(e.target.id==='vTexto')aplicarFrase(e.target.value)});
+$('#dlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('#dlgBody')&&$('#vOk')&&e.target.tagName==='INPUT'){e.preventDefault();guardarVoz()}});
 $('#bFotos').onclick=verGaleria;
 $('#scan').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)escanear(f)};
 $('#dlg').addEventListener('change',e=>{if(e.target.id==='sCat'){$('#sNuevaW').hidden=e.target.value!=='__nueva';$('#sErr').textContent=''}if(e.target.id==='sSep'){$('#sItems').hidden=!e.target.checked;sumaItems()}});
@@ -904,8 +1016,13 @@ $('#bImp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)
 $('#bSalir').onclick=()=>dialogo(`<h2>¿Cerrar sesión en este dispositivo?</h2><p>Tus datos siguen en tu Google Drive. En este dispositivo se borra la copia local${token?'':', incluido lo que no se haya subido todavía'}.</p><div class="acc"><button class="pri" id="dlgSalir">Cerrar sesión</button><button id="dlgCerrar">Cancelar</button></div>`);
 $('#dlg').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b){if(e.target.id==='dlg')cerrarDlg();return}
-  if(b.id==='dlgCerrar'){cerrarDlg();return}
+  if(b.id==='dlgCerrar'){try{rec?.abort()}catch{}cerrarDlg();return}
   if(b.id==='scanOk'){guardarEscaneo();return}
+  if(b.id==='vOk'){guardarVoz();return}
+  if(b.id==='vMic'){escuchar();return}
+  if(b.dataset.vt){vozTipo=b.dataset.vt;marcar('data-vt',vozTipo);$('#vSoloGasto').hidden=vozTipo!=='gas';return}
+  if(b.dataset.vm){vozMon=b.dataset.vm;marcar('data-vm',vozMon);return}
+  if(b.dataset.vp){vozPago=b.dataset.vp;marcar('data-vp',vozPago);return}
   if(b.id==='volverGal'){verGaleria();return}
   if(b.dataset.ff){filtroFotos=b.dataset.ff;verGaleria();return}
   if(b.dataset.vf){verFoto(b.dataset.vf);return}
@@ -926,6 +1043,12 @@ store.sub('cats',d=>{cats=d.filter(c=>c.nombre);catsListas=true;render()});
 if(!hayCuenta()){$('#login').hidden=false;if(!CFG.clientId)loginMsg('Esta copia de la app todavía no está configurada: falta el archivo config.js con tu "Client ID" de Google (mira la guía).')}
 estadoSync();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* foto compartida desde otra app (Compartir → Mis finanzas) */
+if(new URLSearchParams(location.search).has('compartido')){
+  history.replaceState(null,'',location.pathname);
+  (async()=>{try{const c=await caches.open('mf-compartido'),r=await c.match('compartido');if(!r){dialogo('<h2>No llegó la foto</h2><p>Vuelve a compartirla o usa "Escanear boleta o factura".</p><div class="acc"><button class="pri" id="dlgCerrar">Entendido</button></div>');return}
+    const b=await r.blob();await c.delete('compartido');escanear(new File([b],'compartido.jpg',{type:b.type||'image/jpeg'}))}catch{}})();
+}
 }
 </script>
 
