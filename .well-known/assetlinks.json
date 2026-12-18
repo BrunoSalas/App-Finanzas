@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "io.github.brunosalas.finanzas",
+    "sha256_cert_fingerprints": ["DB:F9:75:0D:CA:AD:1E:EB:82:DB:ED:24:29:DC:AB:2F:A8:92:91:14:F5:13:97:C8:28:BA:32:B7:1A:B9:1E:EC"]
+  }
+}]
