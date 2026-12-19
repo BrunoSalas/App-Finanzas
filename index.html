@@ -30,6 +30,9 @@ button{cursor:pointer;border:0;border-radius:10px;min-height:44px;padding:0 16px
 .pri{background:var(--rose);color:#1a0f1f;font-weight:600}
 .mute{color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+body{overflow-x:clip}
+@media(max-width:600px){.hist th:nth-child(5),.hist td:nth-child(5){display:none}}
 body.soles .solo-usd{display:none!important}
 .panel{background:var(--panel);border-radius:16px;padding:20px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -65,7 +68,6 @@ body.soles .solo-usd{display:none!important}
 </style>
 <header class="top">
   <h1>Mis finanzas</h1>
-  <div class="seg" role="group" aria-label="Ver montos en" style="margin:0"><button type="button" id="vUSD" aria-pressed="true">Ver en dólares</button><button type="button" id="vPEN" aria-pressed="false">Ver en soles</button></div>
   <div class="mes"><button id="prev" aria-label="Mes anterior">‹</button><span class="mesw"><button id="mesLbl" aria-haspopup="true" aria-expanded="false" aria-controls="mesPop" title="Elegir mes"></button><div id="mesPop" hidden></div></span><button id="next" aria-label="Mes siguiente">›</button></div>
   <button id="sync" hidden>Conectar Drive</button>
   <div id="estado">Cargando tus datos…</div>
@@ -84,7 +86,7 @@ body.soles .solo-usd{display:none!important}
 .bar i{display:block;height:100%;background:var(--rose);border-radius:7px;transition:width .4s}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr);gap:18px}}
 </style>
-<section class="hero" aria-live="polite">
+<section class="hero" aria-live="polite" data-v="inicio">
   <div>
     <div class="mute" id="sobraLbl">Te sobra este mes</div>
     <div class="big" id="sobra">$0.00</div>
@@ -101,6 +103,14 @@ body.soles .solo-usd{display:none!important}
 </section>
 
 <style>
+.recientes .ghead a{color:var(--rose);font-weight:600;text-decoration:none;font-size:15px}
+</style>
+<section class="panel recientes" data-v="inicio" style="margin:26px 0">
+  <div class="ghead"><h2>Últimos movimientos</h2><a href="#movimientos">Ver todos</a></div>
+  <ul class="movs" id="recientes"></ul>
+</section>
+
+<style>
 .forms{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:26px 0}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:10px}
 label{display:block;font-size:14px;color:var(--mute)}
@@ -112,6 +122,7 @@ label input,label select{margin-top:4px}
 .formfoot{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 @media(max-width:760px){.forms{grid-template-columns:minmax(0,1fr)}}
 </style>
+<div id="hoja" class="capa" hidden role="dialog" aria-modal="true" aria-labelledby="hojaT"><div class="hojacaja"><div class="hhead"><b id="hojaT">Nuevo gasto</b><button type="button" id="hojaX" aria-label="Cerrar">×</button></div>
 <section class="forms">
   <form class="panel" id="fIngreso">
     <h2>Ingreso</h2>
@@ -151,6 +162,7 @@ label input,label select{margin-top:4px}
     <div class="mute solo-usd" style="margin-top:8px">Si cambias tus dólares a soles, usa el precio de <b>compra</b> de la casa. Mira los de hoy en <a href="https://cuantoestaeldolar.pe" target="_blank" rel="noopener" style="color:var(--rose)">cuantoestaeldolar.pe</a> y escríbelo en "Tipo de cambio": la app lo recuerda para esa casa.</div>
   </form>
 </section>
+</div></div>
 
 <style>
 .meses{display:flex;align-items:flex-end;gap:6px;height:230px;border-bottom:1px solid var(--line);padding-bottom:2px}
@@ -165,7 +177,7 @@ label input,label select{margin-top:4px}
 .clave{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0 0 14px;font-size:15px}
 .clave i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 </style>
-<section class="panel" style="margin-bottom:26px">
+<section class="panel" style="margin-bottom:26px" data-v="graficas">
   <h2>¿Qué mes gastaste más y cuál menos?</h2>
   <div class="clave" id="clave"></div>
   <div class="scroll" id="mesesWrap"><div class="meses" id="meses"></div><div class="mlbl" id="mlbl"></div></div>
@@ -200,15 +212,20 @@ label input,label select{margin-top:4px}
 .add input{flex:1}
 @media(max-width:760px){.dos{grid-template-columns:minmax(0,1fr)}}
 </style>
+<section class="panel" data-v="ajustes" style="margin-bottom:26px">
+  <h2>Preferencias</h2>
+  <p class="mute" style="margin:0 0 10px">Moneda en la que quieres ver todos los montos.</p>
+  <div class="seg" role="group" aria-label="Ver montos en" style="margin:0;max-width:420px"><button type="button" id="vUSD" aria-pressed="true">Ver en dólares</button><button type="button" id="vPEN" aria-pressed="false">Ver en soles</button></div>
+</section>
 <section class="dos">
-  <div class="panel">
+  <div class="panel" data-v="graficas">
     <h2>¿En qué se fue la plata?</h2>
     <div id="porCat">
       <div class="dona" id="donaBox"><svg viewBox="0 0 200 200" id="dona" role="img" aria-label="Gastos por categoría"></svg><div class="centro"><b id="cVal">$0.00</b><span id="cLbl">gastado</span></div></div>
       <ul class="leyenda" id="leyenda"></ul>
     </div>
   </div>
-  <div class="panel">
+  <div class="panel" data-v="ajustes">
     <h2>Tus categorías</h2>
     <div class="mute">Agrega las cosas en las que gastas cada mes.</div>
     <div class="chips" id="chips"></div>
@@ -229,7 +246,7 @@ label input,label select{margin-top:4px}
 .vacio{color:var(--mute);padding:14px 0}
 @media(max-width:600px){.movs li{grid-template-columns:42px minmax(0,1fr) auto 36px;gap:8px;font-size:14px}.movs .t small{overflow-wrap:anywhere}.hist{font-size:13px}.hist th,.hist td{padding:8px 4px}}
 </style>
-<section class="panel" style="margin-bottom:26px">
+<section class="panel" style="margin-bottom:26px" data-v="movimientos">
   <div class="ghead"><h2>Movimientos de <span id="mesLbl2"></span></h2><button id="bFotos">Ver fotos de comprobantes</button></div>
   <ul class="movs" id="lista"></ul>
 </section>
@@ -245,7 +262,7 @@ label input,label select{margin-top:4px}
 .acum{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:baseline;margin-bottom:12px}
 .acum .big{font-size:clamp(32px,6vw,48px);font-weight:300;color:var(--rose)}
 </style>
-<section class="panel">
+<section class="panel" data-v="graficas" style="margin-top:26px">
   <h2>Historial</h2>
   <div class="acum"><span class="big" id="acum">$0.00</span><span class="mute">ahorrado en total, sumando todos los meses</span></div>
   <div class="scroll"><table class="hist stack"><thead><tr><th>Mes</th><th>Recibido</th><th>Gastado</th><th>Sobró</th><th>% ahorro</th></tr></thead><tbody id="hist"></tbody></table></div>
@@ -255,7 +272,7 @@ label input,label select{margin-top:4px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:12px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 30px #0008;max-width:calc(100% - 32px)}
 #toast button{background:var(--bg);color:var(--ink)}
 </style>
-<section class="panel" style="margin-top:26px">
+<section class="panel" style="margin-top:26px" data-v="ajustes">
   <h2>Tus datos en Google Drive</h2>
   <p class="mute" style="margin:0 0 12px">Todo se guarda en un solo archivo de tu Drive, "Mis finanzas - datos.json". No lo borres ni le cambies el nombre. Abre esta app con la misma cuenta de Google en tu PC y en tu celular y verás lo mismo.</p>
   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -315,7 +332,56 @@ label input,label select{margin-top:4px}
 </div></div>
 <div id="dlg" class="capa" hidden role="dialog" aria-modal="true"><div class="caja" id="dlgBody"></div></div>
 
-<button type="button" class="fab" id="fabVoz" aria-label="Anotar con la voz"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4m-4 0h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+<style>
+body{padding-bottom:calc(110px + env(safe-area-inset-bottom))}
+body[data-tab] [data-v]{display:none}
+body[data-tab=inicio] [data-v~=inicio],body[data-tab=movimientos] [data-v~=movimientos],body[data-tab=graficas] [data-v~=graficas],body[data-tab=ajustes] [data-v~=ajustes]{display:block}
+body[data-tab=inicio] .hero[data-v]{display:grid}
+body[data-tab] .dos{grid-template-columns:minmax(0,1fr)}
+.tabbar{position:fixed;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:14;width:min(520px,calc(100% - 20px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;padding:6px;border-radius:24px;background:color-mix(in srgb,var(--panel) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px #000b}
+.tabbar a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;border-radius:16px;color:var(--mute);text-decoration:none;font-size:11.5px;font-weight:500;min-height:52px;justify-content:center}
+.tabbar a svg{width:23px;height:23px}
+.tabbar a[aria-current=page]{color:var(--ink);background:#ffffff12}
+.tabbar a[aria-current=page] svg{color:var(--rose)}
+.tabbar .mas{justify-self:center;width:58px;height:58px;border-radius:20px;background:var(--rose);color:#1a0f1f;display:grid;place-items:center;padding:0;margin-top:-26px;box-shadow:0 8px 22px #ff8fa355,0 0 0 5px var(--bg)}
+.tabbar .mas svg{width:28px;height:28px;stroke-width:2.6}
+.tabbar .mas[aria-expanded=true] svg{transform:rotate(45deg)}
+.tabbar .mas svg{transition:transform .2s}
+#acc,#hoja{background:#000a;place-items:end center;padding:0}
+.accaja,.hojacaja{background:var(--panel);width:min(640px,100%);border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:sube .2s ease-out}
+@keyframes sube{from{transform:translateY(40px);opacity:0}}
+.accaja h2{text-align:center}
+.accg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.accg>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:96px;border-radius:16px;background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;cursor:pointer;position:relative;text-align:center;padding:8px}
+.accg svg{width:28px;height:28px}
+.accg .g svg{color:var(--rose)}.accg .i svg{color:var(--ok)}.accg .v svg{color:#ffd27a}.accg .e svg{color:#9ab8ff}
+.accg input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.accg label:focus-within{outline:2px solid var(--rose);outline-offset:2px}
+.hhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.hhead b{font-size:20px;font-family:"Inter Tight"}
+.hhead button{width:44px;padding:0;font-size:24px;background:none}
+#hoja .forms{grid-template-columns:minmax(0,1fr);margin:0}
+#hoja .forms .panel{padding:4px 0 0;background:none}
+#hoja .forms h2{display:none}
+#hoja .ghead{justify-content:flex-end;margin-bottom:8px}
+#hoja[data-f=gas] #fIngreso,#hoja[data-f=ing] #fGasto{display:none}
+#toast{bottom:calc(100px + env(safe-area-inset-bottom))!important}
+</style>
+<nav class="tabbar" aria-label="Secciones">
+  <a href="#inicio" data-t="inicio"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11 12 4l9 7v8a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Inicio</span></a>
+  <a href="#movimientos" data-t="movimientos"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></svg><span>Movimientos</span></a>
+  <button type="button" class="mas" id="mas" aria-label="Anotar" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#graficas" data-t="graficas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10m6 10V4m6 16v-8m5 8H3"/></svg><span>Gráficas</span></a>
+  <a href="#ajustes" data-t="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg><span>Ajustes</span></a>
+</nav>
+<div id="acc" class="capa" hidden role="dialog" aria-modal="true" aria-label="Anotar"><div class="accaja">
+  <h2>¿Qué quieres anotar?</h2>
+  <div class="accg">
+    <button type="button" class="g" data-a="gas"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m-6-6 6 6 6-6"/></svg>Gasto</button>
+    <button type="button" class="i" data-a="ing"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>Ingreso</button>
+    <button type="button" class="v" data-a="voz"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0M12 17v4m-4 0h8"/></svg>Con la voz</button>
+    <label class="e"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>Escanear boleta<input id="scan2" type="file" accept="image/*" capture="environment"></label>
+  </div>
+</div></div>
 <div id="toast" hidden role="status"><span id="toastTxt"></span><button id="toastBtn">Deshacer</button></div>
 
 </main>
@@ -603,6 +669,7 @@ function render(){
     const det=m.moneda==='PEN'?(m.tc?`<small>${vista==='USD'?sol(m.monto)+' · ':''}TC ${num(m.tc,3)}${m.casa?' · '+esc(m.casa):''}</small>`:(vista==='USD'?`<small>${sol(m.monto)}</small>`:'')):(vista==='PEN'?`<small>${usd(m.usd)} · a TC ${num(tcRef(),3)}</small>`:'');
     return `<li><span class="d">${esc(m.fecha.slice(8))}/${esc(m.fecha.slice(5,7))}</span><span class="t">${esc(m.desc||(g?'Gasto':'Ingreso'))}<small>${g?esc(m.cat||'Sin categoría')+' · '+(m.pago==='tarjeta'?'Tarjeta':'Efectivo')+(m.comp?' · '+esc(m.comp):''):'Ingreso'}</small>${m.foto&&(m.foto.id||m.foto.l)?`<button class="vf" data-vf="${esc(m.foto.id||m.foto.l)}">Ver foto</button>`:''}</span><span class="m ${g?'':'in'}">${g?'-':'+'}${M(V(m))}${det}</span><button data-del="${esc(m.id)}" aria-label="Borrar movimiento">×</button></li>`}).join(''):'<li class="vacio" style="display:block">Sin movimientos. Agrega tu primer ingreso o gasto arriba.</li>';
 
+  { const r=$('#recientes');if(r){r.innerHTML='';const lis=[...$('#lista').children].slice(0,5);if(lis[0]?.classList.contains('vacio'))r.innerHTML='<li class="vacio" style="display:block">Sin movimientos este mes. Toca + para anotar el primero.</li>';else lis.forEach(li=>r.append(li.cloneNode(true)))} }
   // historial
   const meses=[...new Set(movs.map(m=>(m.fecha||'').slice(0,7)).filter(Boolean))].sort().reverse();
   let acum=0;
@@ -1000,7 +1067,23 @@ function guardarVoz(){
 }
 
 /* ---------- eventos de Drive ---------- */
-$('#bVoz').onclick=abrirVoz;$('#fabVoz').onclick=abrirVoz;
+$('#bVoz').onclick=()=>{cerrarHoja();abrirVoz()};
+/* ---------- barra de secciones ---------- */
+const TABS=['inicio','movimientos','graficas','ajustes'];
+function irTab(){const t=TABS.includes(location.hash.slice(1))?location.hash.slice(1):'inicio';if(document.body.dataset.tab!==t){document.body.dataset.tab=t;scrollTo(0,0)}document.querySelectorAll('.tabbar a').forEach(a=>a.dataset.t===t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'))}
+addEventListener('hashchange',irTab);irTab();
+function abrirAcc(){$('#acc').hidden=false;$('#mas').setAttribute('aria-expanded','true');$('#acc button').focus()}
+function cerrarAcc(){$('#acc').hidden=true;$('#mas').setAttribute('aria-expanded','false')}
+function abrirHoja(f){cerrarAcc();$('#hoja').dataset.f=f;$('#hojaT').textContent=f==='ing'?'Nuevo ingreso':'Nuevo gasto';$('#hoja').hidden=false;setTimeout(()=>(f==='ing'?$('#iMonto'):$('#gMonto')).focus(),50)}
+function cerrarHoja(){$('#hoja').hidden=true}
+$('#mas').onclick=()=>$('#acc').hidden?abrirAcc():cerrarAcc();
+$('#acc').addEventListener('click',e=>{if(e.target.id==='acc'){cerrarAcc();return}const b=e.target.closest('[data-a]');if(!b)return;
+  if(b.dataset.a==='voz'){cerrarAcc();abrirVoz()}else abrirHoja(b.dataset.a)});
+$('#scan2').onchange=e=>{const f=e.target.files[0];e.target.value='';cerrarAcc();if(f)escanear(f)};
+$('#hoja').addEventListener('click',e=>{if(e.target.id==='hoja'||e.target.closest('#hojaX'))cerrarHoja()});
+$('#scan').addEventListener('change',cerrarHoja);
+for(const [f,c,t] of[['#fGasto','#gMonto','Gasto guardado'],['#fIngreso','#iMonto','Ingreso guardado']])$(f).addEventListener('submit',()=>setTimeout(()=>{if(!$(c).value&&!$('#hoja').hidden){cerrarHoja();toast(t,null)}},0));
+addEventListener('keydown',e=>{if(e.key==='Escape'){cerrarAcc();cerrarHoja()}});
 $('#dlg').addEventListener('input',e=>{if(e.target.id==='vTexto')aplicarFrase(e.target.value)});
 $('#dlg').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('#dlgBody')&&$('#vOk')&&e.target.tagName==='INPUT'){e.preventDefault();guardarVoz()}});
 $('#bFotos').onclick=verGaleria;
